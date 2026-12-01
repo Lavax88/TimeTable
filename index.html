@@ -295,7 +295,7 @@
   <m3e-dialog id="themeColorDialog" class="color-dialog" dismissible>
     <span slot="header">Theme Color</span>
     <div class="color-dialog-body">
-      <p class="color-dialog-hint">Pick an accent seed color or use the stock theme.</p>
+      <p class="color-dialog-hint" id="colorAutoStatus">Auto: using browser accent or stock fallback.</p>
       <div class="color-swatches-grid" role="radiogroup" aria-label="Preset theme colors">
         <button type="button" class="color-swatch" data-seed-color="#4F46E5" aria-label="Stock Indigo" title="Stock Indigo (#4F46E5)" style="--swatch-color:#4F46E5"></button>
         <button type="button" class="color-swatch" data-seed-color="#0D9488" aria-label="Teal" title="Teal (#0D9488)" style="--swatch-color:#0D9488"></button>
@@ -315,7 +315,7 @@
       </label>
     </div>
     <div slot="actions" class="color-dialog-actions">
-      <m3e-button id="resetSeedColorBtn" variant="text">Reset to stock</m3e-button>
+      <m3e-button id="resetSeedColorBtn" variant="text">Use Auto</m3e-button>
       <m3e-button id="closeSeedColorBtn" variant="tonal">Done</m3e-button>
     </div>
   </m3e-dialog>

@@ -100,16 +100,50 @@ export function syncTheme(theme) {
   return resolved;
 }
 
-function readSavedSeedColor() {
+function detectBrowserAccentColor() {
+  try {
+    if (typeof CSS === 'undefined' || !CSS.supports || !CSS.supports('color', 'AccentColor')) {
+      return null;
+    }
+    const host = document.body || document.documentElement;
+    if (!host) return null;
+    const probe = document.createElement('span');
+    probe.style.color = 'AccentColor';
+    probe.style.display = 'none';
+    host.appendChild(probe);
+    const computed = window.getComputedStyle(probe).color;
+    probe.remove();
+
+    const match = /^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/i.exec(computed || '');
+    if (!match) return null;
+    const r = Number(match[1]);
+    const g = Number(match[2]);
+    const b = Number(match[3]);
+    if (Math.max(r, g, b) - Math.min(r, g, b) < 12) return null;
+
+    const toHex = (n) => n.toString(16).padStart(2, '0').toUpperCase();
+    return `#${toHex(r)}${toHex(g)}${toHex(b)}`;
+  } catch (_) {
+    return null;
+  }
+}
+
+function readExplicitSeedColor() {
   try {
     if (window.ClientStore && typeof window.ClientStore.getSeedColor === 'function') {
-      return window.ClientStore.getSeedColor(DEFAULT_SEED_COLOR);
+      return window.ClientStore.getSeedColor(null);
     }
     const saved = window.localStorage.getItem('timetableSeedColor');
-    return saved && HEX_COLOR_RE.test(saved) ? saved.toUpperCase() : DEFAULT_SEED_COLOR;
+    return saved && HEX_COLOR_RE.test(saved) ? saved.toUpperCase() : null;
   } catch (_) {
-    return DEFAULT_SEED_COLOR;
+    return null;
   }
+}
+
+function readSavedSeedColor() {
+  const explicit = readExplicitSeedColor();
+  if (explicit) return explicit;
+  return detectBrowserAccentColor() || DEFAULT_SEED_COLOR;
 }
 
 function saveSeedColor(hex) {
@@ -125,6 +159,15 @@ function saveSeedColor(hex) {
 }
 
 const SEED_TOKEN_KEYS = [
+  '--md-sys-color-surface',
+  '--md-sys-color-surface-dim',
+  '--md-sys-color-surface-bright',
+  '--md-sys-color-surface-container-lowest',
+  '--md-sys-color-surface-container-low',
+  '--md-sys-color-surface-container',
+  '--md-sys-color-surface-container-high',
+  '--md-sys-color-surface-container-highest',
+  '--md-sys-color-background',
   '--md-sys-color-primary',
   '--md-sys-color-on-primary',
   '--md-sys-color-primary-container',
@@ -134,10 +177,6 @@ const SEED_TOKEN_KEYS = [
   '--md-sys-color-on-secondary',
   '--md-sys-color-secondary-container',
   '--md-sys-color-on-secondary-container',
-  '--md-sys-color-surface-container-low',
-  '--md-sys-color-surface-container',
-  '--md-sys-color-surface-container-high',
-  '--md-sys-color-surface-container-highest',
 ];
 
 function hexToHsl(hex) {
@@ -163,6 +202,10 @@ function applySeedPalette(hex, scheme) {
     targets.forEach((el) => {
       SEED_TOKEN_KEYS.forEach((key) => el.style.removeProperty(key));
     });
+    const metaTheme = document.querySelector('meta[name="theme-color"]');
+    if (metaTheme) {
+      metaTheme.setAttribute('content', THEME_COLORS[scheme === 'light' ? 'light' : 'dark']);
+    }
     return;
   }
 
@@ -171,6 +214,15 @@ function applySeedPalette(hex, scheme) {
   const isDark = scheme !== 'light';
   const tokens = isDark
     ? {
+        '--md-sys-color-surface': `hsl(${h} 14% 7%)`,
+        '--md-sys-color-background': `hsl(${h} 14% 7%)`,
+        '--md-sys-color-surface-dim': `hsl(${h} 14% 7%)`,
+        '--md-sys-color-surface-bright': `hsl(${h} 14% 23%)`,
+        '--md-sys-color-surface-container-lowest': `hsl(${h} 14% 5%)`,
+        '--md-sys-color-surface-container-low': `hsl(${h} 14% 11%)`,
+        '--md-sys-color-surface-container': `hsl(${h} 14% 14%)`,
+        '--md-sys-color-surface-container-high': `hsl(${h} 14% 17%)`,
+        '--md-sys-color-surface-container-highest': `hsl(${h} 14% 21%)`,
         '--md-sys-color-primary': `hsl(${h} ${sat}% 78%)`,
         '--md-sys-color-on-primary': `hsl(${h} ${sat}% 18%)`,
         '--md-sys-color-primary-container': `hsl(${h} ${Math.max(40, sat - 10)}% 28%)`,
@@ -180,12 +232,17 @@ function applySeedPalette(hex, scheme) {
         '--md-sys-color-on-secondary': `hsl(${h} 25% 22%)`,
         '--md-sys-color-secondary-container': `hsl(${h} 25% 30%)`,
         '--md-sys-color-on-secondary-container': `hsl(${h} 30% 90%)`,
-        '--md-sys-color-surface-container-low': `hsl(${h} 14% 11%)`,
-        '--md-sys-color-surface-container': `hsl(${h} 14% 14%)`,
-        '--md-sys-color-surface-container-high': `hsl(${h} 14% 17%)`,
-        '--md-sys-color-surface-container-highest': `hsl(${h} 14% 21%)`,
       }
     : {
+        '--md-sys-color-surface': `hsl(${h} 25% 98%)`,
+        '--md-sys-color-background': `hsl(${h} 25% 98%)`,
+        '--md-sys-color-surface-dim': `hsl(${h} 18% 87%)`,
+        '--md-sys-color-surface-bright': `hsl(${h} 25% 98%)`,
+        '--md-sys-color-surface-container-lowest': '#ffffff',
+        '--md-sys-color-surface-container-low': `hsl(${h} 22% 96%)`,
+        '--md-sys-color-surface-container': `hsl(${h} 22% 94%)`,
+        '--md-sys-color-surface-container-high': `hsl(${h} 22% 91%)`,
+        '--md-sys-color-surface-container-highest': `hsl(${h} 22% 88%)`,
         '--md-sys-color-primary': `hsl(${h} ${sat}% 38%)`,
         '--md-sys-color-on-primary': '#ffffff',
         '--md-sys-color-primary-container': `hsl(${h} ${Math.min(90, sat + 5)}% 90%)`,
@@ -195,15 +252,16 @@ function applySeedPalette(hex, scheme) {
         '--md-sys-color-on-secondary': '#ffffff',
         '--md-sys-color-secondary-container': `hsl(${h} 30% 90%)`,
         '--md-sys-color-on-secondary-container': `hsl(${h} 25% 16%)`,
-        '--md-sys-color-surface-container-low': `hsl(${h} 22% 96%)`,
-        '--md-sys-color-surface-container': `hsl(${h} 22% 94%)`,
-        '--md-sys-color-surface-container-high': `hsl(${h} 22% 91%)`,
-        '--md-sys-color-surface-container-highest': `hsl(${h} 22% 88%)`,
       };
 
   targets.forEach((el) => {
     Object.entries(tokens).forEach(([k, v]) => el.style.setProperty(k, v));
   });
+
+  const metaTheme = document.querySelector('meta[name="theme-color"]');
+  if (metaTheme) {
+    metaTheme.setAttribute('content', tokens['--md-sys-color-surface']);
+  }
 }
 
 export function syncSeedColor(hex) {
@@ -228,6 +286,19 @@ export function syncSeedColor(hex) {
   if (customInput) customInput.value = resolved;
   const hexLabel = document.getElementById('customSeedHexLabel');
   if (hexLabel) hexLabel.textContent = resolved;
+
+  const hintEl = document.getElementById('colorAutoStatus');
+  if (hintEl) {
+    const explicit = readExplicitSeedColor();
+    if (explicit) {
+      hintEl.textContent = `Custom color active (${resolved}).`;
+    } else {
+      const browserAccent = detectBrowserAccentColor();
+      hintEl.textContent = browserAccent
+        ? `Auto: using browser accent (${browserAccent}).`
+        : `Auto: using stock fallback (${DEFAULT_SEED_COLOR}).`;
+    }
+  }
 
   document.querySelectorAll('.color-swatch[data-seed-color]').forEach((btn) => {
     const isMatch = btn.dataset.seedColor.toUpperCase() === resolved;
