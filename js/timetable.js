@@ -1232,7 +1232,7 @@ function checkExamMode() {
     const reason = manualForce
       ? "Exam mode manually enabled by admin."
       : (examInfo
-        ? `${examInfo.title}${examInfo.subject ? " (" + examInfo.subject + ")" : ""} is scheduled ${new Date(examInfo.date).toDateString() === getDevNow().toDateString() ? "today" : "tomorrow"}. Showing exam timetable.`
+        ? `${examInfo.title}${examInfo.subject ? " (" + examInfo.subject + ")" : ""} is scheduled ${new Date(examInfo.date).toDateString() === getDevNow().toDateString() ? "today" : "tomorrow"}.`
         : "Exam mode active.");
     if (bannerText) {
       bannerText.textContent = reason;
