@@ -361,9 +361,9 @@ m3e-button.tab {
 
 m3e-list.day-segmented-list {
   width: 100%;
-  --m3e-segmented-list-segment-gap: 8px;
+  --m3e-segmented-list-segment-gap: 3px;
   --m3e-segmented-list-container-shape: 20px;
-  --m3e-segmented-list-item-container-shape: 8px;
+  --m3e-segmented-list-item-container-shape: 6px;
   --m3e-segmented-list-item-container-color: var(--md-sys-color-surface-container);
 }
 
