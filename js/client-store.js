@@ -56,6 +56,19 @@
     local.setItem('timetableTheme', theme);
   }
 
+  function getSeedColor(defaultColor) {
+    const saved = local.getItem('timetableSeedColor');
+    return saved && /^#[0-9a-fA-F]{6}$/.test(saved) ? saved.toUpperCase() : defaultColor;
+  }
+
+  function setSeedColor(hex) {
+    if (typeof hex === 'string' && /^#[0-9a-fA-F]{6}$/.test(hex.trim())) {
+      local.setItem('timetableSeedColor', hex.trim().toUpperCase());
+    } else {
+      local.removeItem('timetableSeedColor');
+    }
+  }
+
   // --- Completed Events ---
   function getCompletedEvents() {
     return safeJsonParse(local.getItem('timetableCompleted'), []);
@@ -150,6 +163,8 @@
   return {
     getTheme,
     setTheme,
+    getSeedColor,
+    setSeedColor,
     getCompletedEvents,
     isEventCompleted,
     toggleEventCompleted,

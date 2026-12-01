@@ -30,6 +30,9 @@ const THEME_COLORS = {
   light: '#f9f9ff',
 };
 
+const DEFAULT_SEED_COLOR = '#4F46E5';
+const HEX_COLOR_RE = /^#[0-9a-fA-F]{6}$/;
+
 const VIEW_TITLES = {
   schedule: 'S3 CSE Timetable',
   tasks: 'Tasks & Deadlines',
@@ -90,7 +93,181 @@ export function syncTheme(theme) {
   }
   metaTheme.setAttribute('content', THEME_COLORS[resolved]);
 
+  if (typeof syncSeedColor === 'function') {
+    syncSeedColor();
+  }
+
   return resolved;
+}
+
+function readSavedSeedColor() {
+  try {
+    if (window.ClientStore && typeof window.ClientStore.getSeedColor === 'function') {
+      return window.ClientStore.getSeedColor(DEFAULT_SEED_COLOR);
+    }
+    const saved = window.localStorage.getItem('timetableSeedColor');
+    return saved && HEX_COLOR_RE.test(saved) ? saved.toUpperCase() : DEFAULT_SEED_COLOR;
+  } catch (_) {
+    return DEFAULT_SEED_COLOR;
+  }
+}
+
+function saveSeedColor(hex) {
+  try {
+    if (window.ClientStore && typeof window.ClientStore.setSeedColor === 'function') {
+      window.ClientStore.setSeedColor(hex);
+    } else if (typeof hex === 'string' && HEX_COLOR_RE.test(hex.trim())) {
+      window.localStorage.setItem('timetableSeedColor', hex.trim().toUpperCase());
+    } else {
+      window.localStorage.removeItem('timetableSeedColor');
+    }
+  } catch (_) {}
+}
+
+const SEED_TOKEN_KEYS = [
+  '--md-sys-color-primary',
+  '--md-sys-color-on-primary',
+  '--md-sys-color-primary-container',
+  '--md-sys-color-on-primary-container',
+  '--md-sys-color-inverse-primary',
+  '--md-sys-color-secondary',
+  '--md-sys-color-on-secondary',
+  '--md-sys-color-secondary-container',
+  '--md-sys-color-on-secondary-container',
+  '--md-sys-color-surface-container-low',
+  '--md-sys-color-surface-container',
+  '--md-sys-color-surface-container-high',
+  '--md-sys-color-surface-container-highest',
+];
+
+function hexToHsl(hex) {
+  const r = parseInt(hex.slice(1, 3), 16) / 255;
+  const g = parseInt(hex.slice(3, 5), 16) / 255;
+  const b = parseInt(hex.slice(5, 7), 16) / 255;
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  const l = (max + min) / 2;
+  if (max === min) return { h: 0, s: 0, l: Math.round(l * 100) };
+  const d = max - min;
+  const s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+  let h = 0;
+  if (max === r) h = ((g - b) / d + (g < b ? 6 : 0)) / 6;
+  else if (max === g) h = ((b - r) / d + 2) / 6;
+  else h = ((r - g) / d + 4) / 6;
+  return { h: Math.round(h * 360), s: Math.round(s * 100), l: Math.round(l * 100) };
+}
+
+function applySeedPalette(hex, scheme) {
+  const targets = [document.documentElement, document.getElementById('m3Theme')].filter(Boolean);
+  if (!hex || hex.toUpperCase() === DEFAULT_SEED_COLOR) {
+    targets.forEach((el) => {
+      SEED_TOKEN_KEYS.forEach((key) => el.style.removeProperty(key));
+    });
+    return;
+  }
+
+  const { h, s } = hexToHsl(hex);
+  const sat = Math.max(50, Math.min(85, s));
+  const isDark = scheme !== 'light';
+  const tokens = isDark
+    ? {
+        '--md-sys-color-primary': `hsl(${h} ${sat}% 78%)`,
+        '--md-sys-color-on-primary': `hsl(${h} ${sat}% 18%)`,
+        '--md-sys-color-primary-container': `hsl(${h} ${Math.max(40, sat - 10)}% 28%)`,
+        '--md-sys-color-on-primary-container': `hsl(${h} ${Math.min(90, sat + 5)}% 90%)`,
+        '--md-sys-color-inverse-primary': `hsl(${h} ${sat}% 40%)`,
+        '--md-sys-color-secondary': `hsl(${h} 25% 78%)`,
+        '--md-sys-color-on-secondary': `hsl(${h} 25% 22%)`,
+        '--md-sys-color-secondary-container': `hsl(${h} 25% 30%)`,
+        '--md-sys-color-on-secondary-container': `hsl(${h} 30% 90%)`,
+        '--md-sys-color-surface-container-low': `hsl(${h} 14% 11%)`,
+        '--md-sys-color-surface-container': `hsl(${h} 14% 14%)`,
+        '--md-sys-color-surface-container-high': `hsl(${h} 14% 17%)`,
+        '--md-sys-color-surface-container-highest': `hsl(${h} 14% 21%)`,
+      }
+    : {
+        '--md-sys-color-primary': `hsl(${h} ${sat}% 38%)`,
+        '--md-sys-color-on-primary': '#ffffff',
+        '--md-sys-color-primary-container': `hsl(${h} ${Math.min(90, sat + 5)}% 90%)`,
+        '--md-sys-color-on-primary-container': `hsl(${h} ${sat}% 15%)`,
+        '--md-sys-color-inverse-primary': `hsl(${h} ${sat}% 78%)`,
+        '--md-sys-color-secondary': `hsl(${h} 22% 40%)`,
+        '--md-sys-color-on-secondary': '#ffffff',
+        '--md-sys-color-secondary-container': `hsl(${h} 30% 90%)`,
+        '--md-sys-color-on-secondary-container': `hsl(${h} 25% 16%)`,
+        '--md-sys-color-surface-container-low': `hsl(${h} 22% 96%)`,
+        '--md-sys-color-surface-container': `hsl(${h} 22% 94%)`,
+        '--md-sys-color-surface-container-high': `hsl(${h} 22% 91%)`,
+        '--md-sys-color-surface-container-highest': `hsl(${h} 22% 88%)`,
+      };
+
+  targets.forEach((el) => {
+    Object.entries(tokens).forEach(([k, v]) => el.style.setProperty(k, v));
+  });
+}
+
+export function syncSeedColor(hex) {
+  if (hex === null || hex === '') {
+    saveSeedColor(null);
+  } else if (typeof hex === 'string' && HEX_COLOR_RE.test(hex.trim())) {
+    saveSeedColor(hex.trim().toUpperCase());
+  }
+
+  const resolved = readSavedSeedColor();
+  const m3Theme = document.getElementById('m3Theme');
+  if (m3Theme) {
+    m3Theme.setAttribute('color', resolved);
+    if ('color' in m3Theme) {
+      m3Theme.color = resolved;
+    }
+  }
+  const activeScheme = document.documentElement.getAttribute('data-theme') || readSavedTheme();
+  applySeedPalette(resolved, activeScheme);
+
+  const customInput = document.getElementById('customSeedColorInput');
+  if (customInput) customInput.value = resolved;
+  const hexLabel = document.getElementById('customSeedHexLabel');
+  if (hexLabel) hexLabel.textContent = resolved;
+
+  document.querySelectorAll('.color-swatch[data-seed-color]').forEach((btn) => {
+    const isMatch = btn.dataset.seedColor.toUpperCase() === resolved;
+    btn.classList.toggle('active', isMatch);
+    btn.setAttribute('aria-checked', String(isMatch));
+  });
+
+  return resolved;
+}
+
+function bindSeedColorPicker() {
+  const dialog = document.getElementById('themeColorDialog');
+  if (!dialog) return;
+
+  dialog.querySelectorAll('.color-swatch[data-seed-color]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      syncSeedColor(btn.dataset.seedColor);
+    });
+  });
+
+  const customInput = document.getElementById('customSeedColorInput');
+  if (customInput) {
+    customInput.addEventListener('input', () => {
+      syncSeedColor(customInput.value);
+    });
+  }
+
+  const resetBtn = document.getElementById('resetSeedColorBtn');
+  if (resetBtn) {
+    resetBtn.addEventListener('click', () => {
+      syncSeedColor(null);
+    });
+  }
+
+  const closeBtn = document.getElementById('closeSeedColorBtn');
+  if (closeBtn) {
+    closeBtn.addEventListener('click', () => {
+      dialog.open = false;
+    });
+  }
 }
 
 export function setView(viewName) {
@@ -164,12 +341,16 @@ function bindAdminLongPress() {
 
 function initShell() {
   syncTheme();
+  syncSeedColor();
   bindNavigation();
   bindAdminLongPress();
+  bindSeedColorPicker();
 }
 
 window.M3Shell = {
   syncTheme,
+  syncSeedColor,
+  DEFAULT_SEED_COLOR,
   setView,
 };
 

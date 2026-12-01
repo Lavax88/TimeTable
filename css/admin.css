@@ -129,6 +129,22 @@ m3e-form-field {
   #unlockBtn {
     width: 100%;
   }
+
+  .event-item-inner {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .event-info-group {
+    flex: 1 1 auto;
+    width: 100%;
+  }
+
+  .event-actions {
+    display: flex;
+    justify-content: flex-end;
+    width: 100%;
+  }
 }
 
 /* Event Builder */

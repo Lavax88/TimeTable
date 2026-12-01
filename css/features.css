@@ -55,3 +55,115 @@ m3e-dialog.install-dialog {
   justify-content: flex-end;
   gap: var(--space-xs);
 }
+
+/* ---------- Theme Color Picker Dialog ---------- */
+m3e-dialog.color-dialog {
+  --m3e-dialog-max-width: min(380px, calc(100vw - 32px));
+  width: calc(100vw - 32px);
+  max-width: 380px;
+  margin-inline: auto;
+}
+
+.color-dialog-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+}
+
+.color-dialog-hint {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.color-swatches-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-sm);
+  justify-items: center;
+}
+
+.color-swatch {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  background-color: var(--swatch-color, #4F46E5);
+  cursor: pointer;
+  position: relative;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.color-swatch:hover {
+  transform: scale(1.06);
+}
+
+.color-swatch.active {
+  border-color: var(--md-sys-color-on-surface);
+  box-shadow: 0 0 0 3px var(--md-sys-color-surface), 0 0 0 5px var(--swatch-color, #4F46E5);
+}
+
+.color-swatch.active::after {
+  content: "✓";
+  color: #ffffff;
+  font-size: 16px;
+  font-weight: 700;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.color-custom-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  padding: var(--space-xs) var(--space-sm);
+  border-radius: var(--radius-md);
+  background: var(--md-sys-color-surface-container-low);
+  border: 1px solid var(--md-sys-color-outline-variant);
+  cursor: pointer;
+}
+
+.color-custom-label {
+  font-size: var(--text-sm);
+  font-weight: 500;
+  color: var(--md-sys-color-on-surface);
+}
+
+.color-custom-controls {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+}
+
+.color-hex-code {
+  font-size: var(--text-xs);
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+#customSeedColorInput {
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+}
+
+.color-dialog-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  gap: var(--space-xs);
+}
+
+.color-dialog-actions m3e-button {
+  --m3e-button-small-container-height: 44px;
+  --m3e-button-container-height: 44px;
+}

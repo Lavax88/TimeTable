@@ -863,4 +863,12 @@ body.dev-mobile-ui .card-time {
   body:not(.dev-desktop-ui) #view-subjects .m3-section-title {
     display: none;
   }
+
+  body:not(.dev-desktop-ui) .m3-app-bar {
+    --m3e-app-bar-title-font-size: 1.05rem;
+  }
+
+  body:not(.dev-desktop-ui) .app-bar-actions {
+    gap: 0;
+  }
 }

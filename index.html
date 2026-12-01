@@ -65,6 +65,10 @@
       <span slot="title" id="appBarTitle">S3 CSE Timetable</span>
       <span slot="subtitle">S3 CSE · Room A409</span>
       <div slot="trailing" class="app-bar-actions">
+        <m3e-icon-button id="accentColorBtn" aria-label="Theme color" title="Theme color">
+          <m3e-dialog-trigger for="themeColorDialog"></m3e-dialog-trigger>
+          <span class="material-symbols-outlined" aria-hidden="true">palette</span>
+        </m3e-icon-button>
         <m3e-icon-button id="themeToggle" aria-label="Toggle theme" title="Toggle theme">
           <span class="material-symbols-outlined" id="themeToggleIcon">dark_mode</span>
         </m3e-icon-button>
@@ -284,6 +288,35 @@
       <div class="install-unsupported-actions" style="display:none;">
         <m3e-button class="install-btn" id="dismissUnsupportedBtn" variant="tonal">Got it</m3e-button>
       </div>
+    </div>
+  </m3e-dialog>
+
+  <!-- Theme Color Picker Dialog -->
+  <m3e-dialog id="themeColorDialog" class="color-dialog" dismissible>
+    <span slot="header">Theme Color</span>
+    <div class="color-dialog-body">
+      <p class="color-dialog-hint">Pick an accent seed color or use the stock theme.</p>
+      <div class="color-swatches-grid" role="radiogroup" aria-label="Preset theme colors">
+        <button type="button" class="color-swatch" data-seed-color="#4F46E5" aria-label="Stock Indigo" title="Stock Indigo (#4F46E5)" style="--swatch-color:#4F46E5"></button>
+        <button type="button" class="color-swatch" data-seed-color="#0D9488" aria-label="Teal" title="Teal (#0D9488)" style="--swatch-color:#0D9488"></button>
+        <button type="button" class="color-swatch" data-seed-color="#16A34A" aria-label="Emerald" title="Emerald (#16A34A)" style="--swatch-color:#16A34A"></button>
+        <button type="button" class="color-swatch" data-seed-color="#0284C7" aria-label="Sky" title="Sky (#0284C7)" style="--swatch-color:#0284C7"></button>
+        <button type="button" class="color-swatch" data-seed-color="#7C3AED" aria-label="Violet" title="Violet (#7C3AED)" style="--swatch-color:#7C3AED"></button>
+        <button type="button" class="color-swatch" data-seed-color="#E11D48" aria-label="Rose" title="Rose (#E11D48)" style="--swatch-color:#E11D48"></button>
+        <button type="button" class="color-swatch" data-seed-color="#EA580C" aria-label="Coral" title="Coral (#EA580C)" style="--swatch-color:#EA580C"></button>
+        <button type="button" class="color-swatch" data-seed-color="#D97706" aria-label="Amber" title="Amber (#D97706)" style="--swatch-color:#D97706"></button>
+      </div>
+      <label class="color-custom-row" for="customSeedColorInput">
+        <span class="color-custom-label">Custom color</span>
+        <span class="color-custom-controls">
+          <span class="color-hex-code num" id="customSeedHexLabel">#4F46E5</span>
+          <input type="color" id="customSeedColorInput" value="#4F46E5" aria-label="Custom accent color">
+        </span>
+      </label>
+    </div>
+    <div slot="actions" class="color-dialog-actions">
+      <m3e-button id="resetSeedColorBtn" variant="text">Reset to stock</m3e-button>
+      <m3e-button id="closeSeedColorBtn" variant="tonal">Done</m3e-button>
     </div>
   </m3e-dialog>
 </m3e-theme>
