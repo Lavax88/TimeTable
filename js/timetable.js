@@ -153,9 +153,10 @@ function subjectAccent(subjectName) {
   return null;
 }
 
-function createEventCard(ev) {
+function createEventCard(ev, { showExamDetails = true } = {}) {
+  const showDetails = ev.type !== "exam" || showExamDetails;
   const item = document.createElement("m3e-list-item");
-  item.className = "card now event-card";
+  item.className = "card event-card" + (showDetails ? " now" : "");
 
   const subAccent = subjectAccent(ev.subject);
   const accent = subAccent || (_ACCENT && _ACCENT.ACT) || ["var(--act)", "var(--act-soft)"];
@@ -209,6 +210,18 @@ function createEventCard(ev) {
         : `<m3e-button slot="trailing" class="complete-btn" variant="outlined" aria-label="Mark as completed"><span class="material-symbols-outlined" style="font-size:16px;margin-right:4px;">check</span>Done</m3e-button>`)
     : "";
 
+  const overlineHtml = showDetails
+    ? `<span slot="overline" class="now-tag" style="background:${accent[0]}">${displayTag}</span>`
+    : "";
+  const supportingHtml = showDetails
+    ? `<div slot="supporting-text">
+      <div class="progress-wrap">
+        <m3e-linear-progress-indicator class="m3-event-progress" variant="wavy" value="0" max="100"></m3e-linear-progress-indicator>
+        <span class="progress-remaining num"></span>
+      </div>
+    </div>`
+    : (ev.title && ev.title !== displayTitle ? `<span slot="supporting-text">${ev.title}</span>` : "");
+
   item.innerHTML = `
     <div slot="leading" class="seg-leading">
       <span class="seg-accent" style="background:${accent[0]}"></span>
@@ -217,14 +230,9 @@ function createEventCard(ev) {
         <span>${shortLabel}</span>
       </div>
     </div>
-    <span slot="overline" class="now-tag" style="background:${accent[0]}">${displayTag}</span>
+    ${overlineHtml}
     <span class="subj-name">${mainHeading}</span>
-    <div slot="supporting-text">
-      <div class="progress-wrap">
-        <m3e-linear-progress-indicator class="m3-event-progress" variant="wavy" value="0" max="100"></m3e-linear-progress-indicator>
-        <span class="progress-remaining num"></span>
-      </div>
-    </div>
+    ${supportingHtml}
     ${completeBtnHtml}
   `;
 
@@ -375,12 +383,8 @@ function renderEvents() {
   const container = document.getElementById("upcomingTasks");
   if (container) {
     container.innerHTML = "";
-    let seenExam = false;
+    const firstExam = upcoming.find(e => e.type === "exam") || null;
     const filtered = upcoming.filter(ev => {
-      if (ev.type === "exam") {
-        if (seenExam) return false;
-        seenExam = true;
-      }
       const done = ev.type !== "exam" && isEventCompleted(ev);
       if (_taskFilter === "done") return done;
       if (_taskFilter === "tests") return ev.type === "exam" || ev.type === "test";
@@ -397,7 +401,7 @@ function renderEvents() {
       const segList = document.createElement("m3e-list");
       segList.setAttribute("variant", "segmented");
       segList.className = "day-segmented-list tasks-segmented-list";
-      filtered.forEach(ev => segList.appendChild(createEventCard(ev)));
+      filtered.forEach(ev => segList.appendChild(createEventCard(ev, { showExamDetails: ev === firstExam })));
       container.appendChild(segList);
     }
   }
@@ -1245,7 +1249,7 @@ function checkExamMode() {
       const segList = document.createElement("m3e-list");
       segList.setAttribute("variant", "segmented");
       segList.className = "day-segmented-list exam-segmented-list";
-      segList.appendChild(createEventCard(examEvents[0]));
+      examEvents.forEach((ev, idx) => segList.appendChild(createEventCard(ev, { showExamDetails: idx === 0 })));
       content.appendChild(segList);
     }
   } else {
