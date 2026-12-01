@@ -346,7 +346,7 @@ function renderUrgentTasksStrip(upcoming) {
   const urgentThresholdMs = 48 * 60 * 60 * 1000;
 
   const urgent = upcoming.filter(ev => {
-    if (ev.type !== "exam" && isEventCompleted(ev)) return false;
+    if (ev.type === "exam" || isEventCompleted(ev)) return false;
     const parts = ev.date.split("-").map(Number);
     const dueEnd = new Date(parts[0], parts[1] - 1, parts[2], 23, 59, 59, 0);
     const diff = dueEnd.getTime() - now.getTime();
