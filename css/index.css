@@ -259,7 +259,8 @@
 }
 
 body.exam-mode #examModeBanner {
-  display: flex;
+  display: block;
+  width: 100%;
 }
 
 body.exam-mode #examModeContent {
@@ -277,6 +278,8 @@ m3e-callout.exam-banner,
 m3e-callout.caution-banner,
 m3e-callout.urgent-tasks-strip {
   display: block;
+  width: 100%;
+  box-sizing: border-box;
   margin-bottom: var(--space-md);
 }
 
