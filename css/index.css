@@ -359,6 +359,36 @@ m3e-button.tab {
   font-size: var(--text-sm);
 }
 
+m3e-list.day-segmented-list {
+  display: block;
+  width: 100%;
+}
+
+m3e-list-item.card {
+  box-shadow: inset 4px 0 0 var(--card-accent, var(--md-sys-color-primary));
+}
+
+m3e-list-item.card.break {
+  box-shadow: inset 4px 0 0 var(--md-sys-color-outline-variant);
+  opacity: 0.9;
+}
+
+m3e-list-item.card.now {
+  --m3e-list-item-container-color: var(--md-sys-color-surface-container-highest);
+}
+
+.seg-time {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  justify-content: center;
+  min-width: 56px;
+  font-size: var(--text-xs);
+  font-weight: 500;
+  color: var(--md-sys-color-on-surface-variant);
+  line-height: 1.35;
+}
+
 m3e-card.card {
   display: block;
   border-radius: var(--radius-lg);

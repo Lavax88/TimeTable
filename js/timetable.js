@@ -371,7 +371,7 @@ function renderUrgentTasksStrip(upcoming) {
 }
 
 function renderEvents() {
-  const { upcoming, exams } = getFilteredEvents();
+  const { upcoming } = getFilteredEvents();
 
   renderUrgentTasksStrip(upcoming);
 
@@ -394,17 +394,6 @@ function renderEvents() {
       container.innerHTML = `<div class="free-note">${emptyMsg}</div>`;
     } else {
       filtered.forEach(ev => container.appendChild(createEventCard(ev)));
-    }
-  }
-
-  // Render Exams tab inside Schedule View
-  const examsPanel = document.querySelector('.day-panel[data-day="Exams"]');
-  if (examsPanel) {
-    examsPanel.innerHTML = "";
-    if (exams.length === 0) {
-      examsPanel.innerHTML = `<div class="free-note">No upcoming exams scheduled. You're safe (for now).</div>`;
-    } else {
-      exams.forEach(ev => examsPanel.appendChild(createEventCard(ev)));
     }
   }
 }
@@ -450,7 +439,7 @@ async function initTimetableApp() {
     _SCHEDULE = data.SCHEDULE;
     const SCHEDULE = data.SCHEDULE;
 
-    const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Exams"];
+    const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
     const {
       fmt,
@@ -481,16 +470,15 @@ async function initTimetableApp() {
     DAYS.forEach((day) => {
       const isToday = day === nowDayName;
       const isClassDay = isClassDayToday(day);
-      const isExamsTab = day === "Exams";
 
       const btn = document.createElement("m3e-button");
       btn.setAttribute("variant", "tonal");
       btn.setAttribute("toggle", "");
-      btn.className = "tab" + (isToday && !isExamsTab ? " today" : "");
+      btn.className = "tab" + (isToday ? " today" : "");
       btn.dataset.day = day;
       btn.setAttribute("aria-label", day);
 
-      const tabLabel = isExamsTab ? "Exams" : day.slice(0, 3);
+      const tabLabel = day.slice(0, 3);
       btn.innerHTML = `${tabLabel}<span class="dot" aria-hidden="true"></span>`;
 
       btn.addEventListener("beforeinput", (e) => {
@@ -507,12 +495,6 @@ async function initTimetableApp() {
       const panel = document.createElement("div");
       panel.className = "day-panel";
       panel.dataset.day = day;
-
-      if (isExamsTab) {
-        panel.innerHTML = `<div class="free-note">No upcoming exams scheduled.</div>`;
-        panelsTrack.appendChild(panel);
-        return;
-      }
 
       if (day === "Saturday") {
         const bannerInfo = getSaturdayBannerInfo(now);
@@ -531,33 +513,32 @@ async function initTimetableApp() {
       }
 
       const periods = withBreaks(rawPeriods);
+      const segList = document.createElement("m3e-list");
+      segList.setAttribute("variant", "segmented");
+      segList.className = "day-segmented-list";
 
       periods.forEach((p) => {
         const [start, end, key, note, subCount] = p;
 
         if (key === "BREAK") {
           const isBreakNow = isClassDay && nowMinutes >= minutesOf(start) && nowMinutes < minutesOf(end);
-          const card = document.createElement("m3e-card");
-          card.className = "card break" + (isBreakNow ? " now" : "");
-          card.setAttribute("variant", "outlined");
-          card.dataset.startMin = minutesOf(start);
-          card.dataset.endMin = minutesOf(end);
-          card.innerHTML = `
-            <div class="card-main">
-              <div class="card-time">
-                <span class="p-time num">${fmt(start)}<br>${fmt(end)}</span>
-              </div>
-              <div class="card-body">
-                <div class="card-info">
-                  ${isBreakNow ? `<span class="now-tag break-now-tag">Ongoing break</span><br>` : ""}
-                  <p class="subj-name">Break</p>
-                  <p class="subj-sub">${note} free</p>
-                  ${isBreakNow ? `<div class="progress-wrap"><m3e-linear-progress-indicator class="m3-period-progress" variant="wavy" value="0" max="100"></m3e-linear-progress-indicator><span class="progress-remaining num"></span></div>` : ""}
-                </div>
-              </div>
+          const item = document.createElement("m3e-list-item");
+          item.className = "card break" + (isBreakNow ? " now" : "");
+          item.dataset.startMin = minutesOf(start);
+          item.dataset.endMin = minutesOf(end);
+          item.innerHTML = `
+            <div slot="leading" class="seg-time num">
+              <span>${fmt(start)}</span>
+              <span>${fmt(end)}</span>
+            </div>
+            ${isBreakNow ? `<span slot="overline" class="now-tag break-now-tag">Ongoing break</span>` : ""}
+            <span class="subj-name">Break</span>
+            <div slot="supporting-text">
+              <span class="subj-sub">${note} free</span>
+              ${isBreakNow ? `<div class="progress-wrap"><m3e-linear-progress-indicator class="m3-period-progress" variant="wavy" value="0" max="100"></m3e-linear-progress-indicator><span class="progress-remaining num"></span></div>` : ""}
             </div>
           `;
-          panel.appendChild(card);
+          segList.appendChild(item);
           return;
         }
 
@@ -574,34 +555,31 @@ async function initTimetableApp() {
           return `<div class="progress-divider" data-pos="${pos}" style="left:${pos}%"></div>`;
         }).join("");
 
-        const card = document.createElement("m3e-card");
-        card.className = "card" + (isNow ? " now" : "");
-        card.setAttribute("variant", isNow ? "elevated" : "outlined");
-        card.style.setProperty("--card-accent", accent[0]);
-        card.dataset.startMin = minutesOf(start);
-        card.dataset.endMin = minutesOf(end);
-        card.dataset.subjectKey = key;
-        card.dataset.dividerCount = dividerCount;
+        const item = document.createElement("m3e-list-item");
+        item.className = "card" + (isNow ? " now" : "");
+        item.style.setProperty("--card-accent", accent[0]);
+        item.dataset.startMin = minutesOf(start);
+        item.dataset.endMin = minutesOf(end);
+        item.dataset.subjectKey = key;
+        item.dataset.dividerCount = dividerCount;
 
-        card.innerHTML = `
-          <div class="card-main">
-            <div class="card-time">
-              <span class="p-time num">${fmt(start)}<br>${fmt(end)}</span>
-            </div>
-            <div class="card-body">
-              <div class="card-info">
-                ${isNow ? `<span class="now-tag">Ongoing lecture</span><br>` : ""}
-                <p class="subj-name">${subj.name}${extraNote ? ` <span class="subj-note">(${extraNote})</span>` : ""}</p>
-                <p class="subj-sub">${subLine}</p>
-                ${isNow ? `<div class="progress-wrap"><div class="progress-track-wrap">${dividersHtml}<m3e-linear-progress-indicator class="m3-period-progress" variant="wavy" value="0" max="100"></m3e-linear-progress-indicator></div><span class="progress-remaining num"></span></div>` : ""}
-              </div>
-              <span class="subj-badge" style="--chip-accent:${accent[0]}; --chip-soft:${accent[1]};">${chipLabel}</span>
-            </div>
+        item.innerHTML = `
+          <div slot="leading" class="seg-time num">
+            <span>${fmt(start)}</span>
+            <span>${fmt(end)}</span>
           </div>
+          ${isNow ? `<span slot="overline" class="now-tag">Ongoing lecture</span>` : ""}
+          <span class="subj-name">${subj.name}${extraNote ? ` <span class="subj-note">(${extraNote})</span>` : ""}</span>
+          <div slot="supporting-text">
+            <span class="subj-sub">${subLine}</span>
+            ${isNow ? `<div class="progress-wrap"><div class="progress-track-wrap">${dividersHtml}<m3e-linear-progress-indicator class="m3-period-progress" variant="wavy" value="0" max="100"></m3e-linear-progress-indicator></div><span class="progress-remaining num"></span></div>` : ""}
+          </div>
+          <span slot="trailing" class="subj-badge" style="--chip-accent:${accent[0]}; --chip-soft:${accent[1]};">${chipLabel}</span>
         `;
-        panel.appendChild(card);
+        segList.appendChild(item);
       });
 
+      panel.appendChild(segList);
       panelsTrack.appendChild(panel);
     });
 
