@@ -5,12 +5,42 @@ const seriesRows = document.getElementById('seriesRows');
 const addSeriesRowBtn = document.getElementById('addSeriesRow');
 const eventRowsContainer = document.getElementById('eventRows');
 const addEventRowBtn = document.getElementById('addEventRow');
+const unlockBtn = document.getElementById('unlockBtn');
+const themeToggleBtn = document.getElementById('themeToggle');
+const themeToggleIcon = document.getElementById('themeToggleIcon');
 
-document.getElementById('unlockBtn').addEventListener('click', async () => {
+function updateThemeToggleIcon(theme) {
+  if (!themeToggleIcon) return;
+  themeToggleIcon.textContent = theme === 'dark' ? 'light_mode' : 'dark_mode';
+}
+
+function applyAdminTheme(theme) {
+  const next = theme === 'light' ? 'light' : 'dark';
+  if (window.M3Shell && typeof window.M3Shell.syncTheme === 'function') {
+    window.M3Shell.syncTheme(next);
+  } else {
+    try { localStorage.setItem('timetableTheme', next); } catch (_) {}
+    document.documentElement.setAttribute('data-theme', next);
+    document.documentElement.style.colorScheme = next;
+    const m3Theme = document.getElementById('m3Theme');
+    if (m3Theme) m3Theme.setAttribute('scheme', next);
+  }
+  updateThemeToggleIcon(next);
+}
+
+updateThemeToggleIcon(document.documentElement.getAttribute('data-theme') || 'dark');
+
+if (themeToggleBtn) {
+  themeToggleBtn.addEventListener('click', () => {
+    const current = document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark';
+    applyAdminTheme(current === 'dark' ? 'light' : 'dark');
+  });
+}
+
+async function handleUnlock() {
   const pwd = pwdInput.value.trim();
   if (!pwd) { alert("Please enter a password."); return; }
 
-  const unlockBtn = document.getElementById('unlockBtn');
   unlockBtn.textContent = "Verifying...";
   unlockBtn.disabled = true;
 
@@ -29,13 +59,21 @@ document.getElementById('unlockBtn').addEventListener('click', async () => {
       document.getElementById('examToggleSection').style.display = 'block';
     } else {
       alert(result.error || "Incorrect password.");
-      unlockBtn.textContent = "Unlock Dashboard";
+      unlockBtn.textContent = "Enter dashboard";
       unlockBtn.disabled = false;
     }
   } catch {
     alert("Network error. Check your connection.");
-    unlockBtn.textContent = "Unlock Dashboard";
+    unlockBtn.textContent = "Enter dashboard";
     unlockBtn.disabled = false;
+  }
+}
+
+unlockBtn.addEventListener('click', handleUnlock);
+pwdInput.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    handleUnlock();
   }
 });
 
@@ -43,7 +81,7 @@ function populateSubjectSelect(sel, placeholder) {
   sel.innerHTML = `<option value="" disabled selected>${placeholder}</option>`;
   sel.innerHTML += `<option value="">(No subject)</option>`;
   for (const [key, details] of Object.entries(window._subjects || {})) {
-    if(key !== "ACT" && key !== "LABCOMBO") {
+    if (key !== "ACT" && key !== "LABCOMBO") {
       const opt = document.createElement('option');
       opt.value = details.name;
       opt.textContent = details.name;
@@ -84,12 +122,16 @@ async function loadData() {
   }
 }
 
-function setMinDates() {
+function getTodayStr() {
   const today = new Date();
   const yyyy = today.getFullYear();
   const mm = String(today.getMonth() + 1).padStart(2, '0');
   const dd = String(today.getDate()).padStart(2, '0');
-  const min = `${yyyy}-${mm}-${dd}`;
+  return `${yyyy}-${mm}-${dd}`;
+}
+
+function setMinDates() {
+  const min = getTodayStr();
   document.querySelectorAll('.event-date').forEach(el => el.setAttribute('min', min));
   document.getElementById('holidayDate').setAttribute('min', min);
   document.querySelectorAll('.series-date').forEach(el => el.setAttribute('min', min));
@@ -123,7 +165,7 @@ document.addEventListener('change', function(e) {
     const row = e.target.closest('.event-row');
     const titleInp = row.querySelector('.event-title');
     const type = row.querySelector('.event-type').value;
-    if (e.target.value && e.target.value !== 'General' && !['general','reminder'].includes(type)) {
+    if (e.target.value && e.target.value !== 'General' && !['general', 'reminder'].includes(type)) {
       titleInp.value = e.target.value;
     }
   }
@@ -136,24 +178,17 @@ function addEventRow() {
   template.querySelector('.event-title').value = '';
   template.querySelector('.event-date').value = '';
   const rmBtn = template.querySelector('.event-remove-btn');
-  rmBtn.style.display = 'flex';
-  rmBtn.addEventListener('click', () => {
-    if (eventRowsContainer.querySelectorAll('.event-row').length > 1) {
-      template.remove();
-    }
-  });
+  rmBtn.style.display = 'inline-flex';
   populateSubjectSelect(template.querySelector('.event-subject'), 'Select a Subject');
   updateRowFields(template);
-  const today = new Date();
-  const yyyy = today.getFullYear(), mm = String(today.getMonth()+1).padStart(2,'0'), dd = String(today.getDate()).padStart(2,'0');
-  template.querySelector('.event-date').setAttribute('min', `${yyyy}-${mm}-${dd}`);
+  template.querySelector('.event-date').setAttribute('min', getTodayStr());
   eventRowsContainer.appendChild(template);
 }
 
 addEventRowBtn.addEventListener('click', addEventRow);
 
 eventRowsContainer.addEventListener('click', function(e) {
-  if (e.target.matches('.event-remove-btn')) {
+  if (e.target.closest('.event-remove-btn')) {
     if (eventRowsContainer.querySelectorAll('.event-row').length > 1) {
       e.target.closest('.event-row').remove();
     }
@@ -165,32 +200,21 @@ addSeriesRowBtn.addEventListener('click', () => {
   const template = rows[0].cloneNode(true);
   template.querySelector('.series-subject').value = '';
   template.querySelector('.series-date').value = '';
+  template.querySelector('.series-date').setAttribute('min', getTodayStr());
   const rmBtn = template.querySelector('.series-remove-btn');
-  rmBtn.style.display = 'flex';
-  rmBtn.addEventListener('click', () => {
-    if (seriesRows.querySelectorAll('.series-row').length > 1) {
-      template.remove();
-    }
-  });
+  rmBtn.style.display = 'inline-flex';
   populateSubjectSelect(template.querySelector('.series-subject'), 'Subject');
   seriesRows.appendChild(template);
 });
 
 seriesRows.addEventListener('click', function(e) {
-  if (e.target.matches('.series-remove-btn')) {
+  if (e.target.closest('.series-remove-btn')) {
     if (seriesRows.querySelectorAll('.series-row').length > 1) {
       e.target.closest('.series-row').remove();
     }
   }
 });
 
-const typeLabels = {
-  exam: 'Upcoming Exam',
-  test: 'Upcoming Class Test',
-  deadline: 'Pending Assignment',
-  general: 'General Event',
-  reminder: 'Reminder'
-};
 const typeShortLabels = {
   exam: 'SERIES',
   test: 'TEST',
@@ -216,6 +240,10 @@ function isEventExpired(ev) {
   return Date.now() >= expiry;
 }
 
+function getCheckedEventCheckboxes() {
+  return Array.from(document.querySelectorAll('.event-checkbox')).filter(cb => cb.checked);
+}
+
 function renderEventsList(events) {
   const listEl = document.getElementById('eventsList');
   const activeEvents = (events || []).filter(e => !isEventExpired(e));
@@ -231,7 +259,7 @@ function renderEventsList(events) {
     return;
   }
 
-  if (clearAllBtn) clearAllBtn.style.display = 'inline-block';
+  if (clearAllBtn) clearAllBtn.style.display = 'inline-flex';
   listEl.innerHTML = '';
 
   const examTitleCount = {};
@@ -242,7 +270,8 @@ function renderEventsList(events) {
   });
 
   activeEvents.forEach((ev, idx) => {
-    const item = document.createElement('div');
+    const item = document.createElement('m3e-card');
+    item.setAttribute('variant', 'filled');
     item.className = 'event-item';
     item.dataset.index = idx;
 
@@ -256,19 +285,22 @@ function renderEventsList(events) {
     }
 
     item.innerHTML = `
-      <div class="event-info-group">
-        <input type="checkbox" class="event-checkbox" data-index="${idx}" aria-label="Select event ${escapeHtml(displayTitle)}">
-        <div class="event-meta">
-          <span class="event-title-text">${escapeHtml(displayTitle)}</span>
-          <span class="event-subtitle-text">${escapeHtml(subtitleParts.join(' · '))}</span>
+      <div class="event-item-inner">
+        <div class="event-info-group">
+          <m3e-checkbox class="event-checkbox" data-index="${idx}" aria-label="Select event ${escapeHtml(displayTitle)}"></m3e-checkbox>
+          <div class="event-meta">
+            <span class="event-title-text">${escapeHtml(displayTitle)}</span>
+            <span class="event-subtitle-text">${escapeHtml(subtitleParts.join(' · '))}</span>
+          </div>
+        </div>
+        <div class="event-actions-group">
+          <m3e-button type="button" variant="text" size="small" class="edit-btn">Edit</m3e-button>
+          <m3e-button type="button" variant="text" size="small" class="danger-text-btn delete-event-btn">Delete</m3e-button>
+          ${isSeries ? `<m3e-button type="button" variant="tonal" size="small" class="danger-tonal-btn admin-btn-series">Delete All</m3e-button>` : ''}
         </div>
       </div>
-      <div class="event-actions-group">
-        <button type="button" class="del-btn edit-btn">Edit</button>
-        <button type="button" class="del-btn admin-del-danger delete-event-btn">Delete</button>
-        ${isSeries ? `<button type="button" class="del-btn admin-btn-series">Delete All</button>` : ''}
-      </div>
     `;
+
     item.querySelector('.edit-btn').addEventListener('click', () => startEditEvent(idx));
     item.querySelector('.delete-event-btn').addEventListener('click', () => deleteEvent(ev.title, ev.date, ev.subject || ''));
     const seriesBtn = item.querySelector('.admin-btn-series');
@@ -283,8 +315,9 @@ function renderEventsList(events) {
 }
 
 function updateDeleteSelectedBtn() {
-  const checked = document.querySelectorAll('.event-checkbox:checked').length;
-  document.getElementById('deleteSelectedBtn').style.display = checked > 0 ? 'inline-block' : 'none';
+  const checked = getCheckedEventCheckboxes().length;
+  const btn = document.getElementById('deleteSelectedBtn');
+  if (btn) btn.style.display = checked > 0 ? 'inline-flex' : 'none';
 }
 
 window.startEditEvent = function(idx) {
@@ -347,11 +380,14 @@ window.startEditEvent = function(idx) {
         </div>
       </div>
       <div class="event-edit-actions">
-        <button type="button" class="admin-btn admin-btn-toc" onclick="saveEditEvent(${idx})">Save Changes</button>
-        <button type="button" class="del-btn" onclick="cancelEditEvent(${idx})">Cancel</button>
+        <m3e-button type="button" variant="filled" class="save-edit-btn">Save Changes</m3e-button>
+        <m3e-button type="button" variant="outlined" class="cancel-edit-btn">Cancel</m3e-button>
       </div>
     </div>
   `;
+
+  item.querySelector('.save-edit-btn').addEventListener('click', () => saveEditEvent(idx));
+  item.querySelector('.cancel-edit-btn').addEventListener('click', () => cancelEditEvent(idx));
 
   const typeSel = item.querySelector('.edit-type-select');
   const subjCol = item.querySelector('.edit-subject-col');
@@ -365,7 +401,7 @@ window.startEditEvent = function(idx) {
   }
 };
 
-window.cancelEditEvent = function(idx) {
+window.cancelEditEvent = function() {
   renderEventsList(window._cachedEvents);
 };
 
@@ -433,14 +469,17 @@ function renderHolidaysList() {
   holidays.sort();
   holidays.forEach(date => {
     const item = document.createElement('div');
-    item.className = 'event-item';
+    item.className = 'holiday-chip-card';
     item.innerHTML = `
-      <div class="event-meta">
-        <span class="event-title-text">${escapeHtml(date)}</span>
-        <span class="event-subtitle-text">No notifications</span>
+      <div class="holiday-chip-meta">
+        <span class="holiday-chip-date">${escapeHtml(date)}</span>
+        <span class="holiday-chip-sub">No notifications</span>
       </div>
-      <button type="button" class="del-btn admin-del-danger" onclick="removeHoliday('${date}')">Remove</button>
+      <m3e-icon-button type="button" size="small" class="remove-holiday-btn" aria-label="Remove holiday ${escapeHtml(date)}">
+        <span class="material-symbols-outlined" aria-hidden="true">close</span>
+      </m3e-icon-button>
     `;
+    item.querySelector('.remove-holiday-btn').addEventListener('click', () => removeHoliday(date));
     listEl.appendChild(item);
   });
 }
@@ -448,7 +487,7 @@ function renderHolidaysList() {
 async function sendToAPI(payload) {
   const statusEl = document.getElementById('status');
   statusEl.textContent = "Updating events...";
-  statusEl.style.color = "var(--ink-soft)";
+  statusEl.style.color = "var(--md-sys-color-on-surface-variant, var(--color-muted))";
 
   try {
     const res = await fetch('/api/admin/events', {
@@ -459,8 +498,8 @@ async function sendToAPI(payload) {
     const result = await res.json();
     if (res.ok) {
       statusEl.textContent = "Success! Events updated.";
-      statusEl.style.color = "var(--oop)";
-      if(payload.action === 'add' || payload.action === 'clear_all') {
+      statusEl.style.color = "var(--oop, var(--color-success))";
+      if (payload.action === 'add' || payload.action === 'clear_all') {
         document.getElementById('eventRows').querySelectorAll('.event-row').forEach((r, i) => {
           if (i > 0) r.remove();
         });
@@ -480,11 +519,11 @@ async function sendToAPI(payload) {
       }
     } else {
       statusEl.textContent = result.error || "Authentication failed.";
-      statusEl.style.color = "var(--ds)";
+      statusEl.style.color = "var(--md-sys-color-error, var(--color-error))";
     }
   } catch (err) {
     statusEl.textContent = "Network error. Check your connection.";
-    statusEl.style.color = "var(--ds)";
+    statusEl.style.color = "var(--md-sys-color-error, var(--color-error))";
   }
 }
 
@@ -551,12 +590,12 @@ window.deleteSeries = function(title) {
 
 document.getElementById('deleteSelectedBtn').addEventListener('click', () => {
   if (!pwdInput.value) { alert("Please enter the Admin Password at the top first."); pwdInput.focus(); return; }
-  const checked = document.querySelectorAll('.event-checkbox:checked');
+  const checked = getCheckedEventCheckboxes();
   if (checked.length === 0) return;
   if (confirm(`Delete ${checked.length} selected event(s)?`)) {
     const targets = [];
     checked.forEach(cb => {
-      const idx = parseInt(cb.dataset.index);
+      const idx = parseInt(cb.dataset.index, 10);
       const ev = window._cachedEvents[idx];
       if (ev) targets.push({ title: ev.title, date: ev.date, subject: ev.subject });
     });
@@ -594,7 +633,7 @@ function initExamModeToggle() {
   if (!toggle) return;
 
   if (window._settings) {
-    toggle.checked = window._settings.forceExamMode || false;
+    toggle.checked = Boolean(window._settings.forceExamMode);
     status.textContent = window._settings.forceExamMode
       ? 'Exam mode is currently forced for all users.'
       : 'Auto-detection is active (exams within 1 day trigger mode).';
@@ -611,7 +650,7 @@ function initExamModeToggle() {
       sendToAPI({
         password: pwdInput.value,
         action: 'update_settings',
-        settings: { forceExamMode: toggle.checked }
+        settings: { forceExamMode: Boolean(toggle.checked) }
       });
     });
   }

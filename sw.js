@@ -1,4 +1,4 @@
-const CACHE_NAME = 'timetable-cache-v36';
+const CACHE_NAME = 'timetable-cache-v37';
 
 const urlsToCache = [
   './',
@@ -12,6 +12,7 @@ const urlsToCache = [
   './js/date-picker.js',
   './js/schedule-engine.js',
   './js/swipe-navigator.js',
+  './js/m3-shell.js',
   './js/timetable.js',
   './js/features.js',
   './manifest.json',
@@ -27,9 +28,9 @@ self.addEventListener('install', event => {
 });
 
 self.addEventListener('fetch', event => {
-  const url = new URL(event.request.url);
+  if (event.request.method !== 'GET') return;
 
-  // Network-first for all requests: always get fresh content when online, fall back to cache when offline
+  // Network-first for local assets, @m3e/web CDN (esm.sh / jsdelivr), and Google Fonts
   event.respondWith(
     fetch(event.request)
       .then(response => {
