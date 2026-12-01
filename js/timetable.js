@@ -852,35 +852,7 @@ async function initTimetableApp() {
       }
 
       if (activePeriod) {
-        const [start, end, key, note] = activePeriod;
-        const startMin = minutesOf(start);
-        const endMin = minutesOf(end);
-        const state = ScheduleEngine.getPeriodState(startMin, endMin, t.getHours() * 60 + t.getMinutes(), t.getSeconds());
-        const subjData = _SUBJECTS && _SUBJECTS[key];
-        const accent = subjData && _ACCENT ? _ACCENT[subjData.accentKey] : ["var(--md-sys-color-primary)", "var(--md-sys-color-primary-container)"];
-        const remainingText = state.remainingMinutes <= 0 ? "Wrapping up" : `${minsToLabel(state.remainingMinutes)} left`;
-
-        hero.style.display = "";
-        hero.style.setProperty("--hero-accent", accent[0]);
-        hero.innerHTML = `
-          <div class="hero-inner">
-            <div class="hero-top">
-              <span class="hero-pill hero-pill--live"><span class="hero-pulse"></span>Live Now</span>
-              <span class="hero-time num">${fmt(start)} – ${fmt(end)}</span>
-            </div>
-            <div class="hero-subject-row">
-              <div>
-                <h2 class="hero-title">${subjData ? subjData.name : key}${note ? ` <span class="subj-note">(${note})</span>` : ""}</h2>
-                <p class="hero-sub">${subjData ? subjData.subLine : ""}</p>
-              </div>
-              <m3e-chip class="fac-chip" style="--chip-accent:${accent[0]}; --chip-soft:${accent[1]};">${subjData ? subjData.chipLabel : key}</m3e-chip>
-            </div>
-            <div class="hero-progress-row">
-              <m3e-linear-progress-indicator id="heroProgressBar" variant="wavy" value="${state.progressPercent.toFixed(1)}" max="100"></m3e-linear-progress-indicator>
-              <span class="hero-remaining num">${remainingText}</span>
-            </div>
-          </div>
-        `;
+        hero.style.display = "none";
         return;
       }
 
