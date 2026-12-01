@@ -493,6 +493,12 @@ async function initTimetableApp() {
       const tabLabel = isExamsTab ? "Exams" : day.slice(0, 3);
       btn.innerHTML = `${tabLabel}<span class="dot" aria-hidden="true"></span>`;
 
+      btn.addEventListener("beforeinput", (e) => {
+        if (btn.classList.contains("active")) {
+          e.preventDefault();
+        }
+      });
+
       btn.addEventListener("click", () => {
         selectDay(day);
       });
@@ -630,7 +636,10 @@ async function initTimetableApp() {
       allTabs.forEach((t, i) => {
         const isActive = i === targetIdx;
         t.classList.toggle("active", isActive);
-        t.selected = isActive;
+        t.toggleAttribute("selected", isActive);
+        if ("selected" in t) {
+          t.selected = isActive;
+        }
       });
 
       Array.from(panelsTrack.children).forEach((p, i) => {

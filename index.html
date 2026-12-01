@@ -58,13 +58,13 @@
   <div class="m3-shell">
     <!-- Top App Bar -->
     <m3e-app-bar centered class="m3-app-bar">
+      <m3e-icon-button slot="leading" id="installHeaderBtn" aria-label="Install app" title="Install app">
+        <m3e-dialog-trigger for="installBanner"></m3e-dialog-trigger>
+        <span class="material-symbols-outlined">download</span>
+      </m3e-icon-button>
       <span slot="title" id="appBarTitle">S3 CSE Timetable</span>
       <span slot="subtitle">S3 CSE · Room A409</span>
       <div slot="trailing" class="app-bar-actions">
-        <m3e-icon-button id="installHeaderBtn" aria-label="Install app" title="Install app">
-          <m3e-dialog-trigger for="installBanner"></m3e-dialog-trigger>
-          <span class="material-symbols-outlined">download</span>
-        </m3e-icon-button>
         <m3e-icon-button id="themeToggle" aria-label="Toggle theme" title="Toggle theme">
           <span class="material-symbols-outlined" id="themeToggleIcon">dark_mode</span>
         </m3e-icon-button>
@@ -121,8 +121,8 @@
           </m3e-card>
 
           <!-- Exam Mode Banner & Content -->
-          <m3e-callout id="examModeBanner" class="exam-banner" variant="error" role="status" style="display:none;">
-            <m3e-icon slot="icon" name="warning"></m3e-icon>
+          <m3e-callout id="examModeBanner" class="exam-banner" variant="primary" role="status" style="display:none;">
+            <m3e-icon slot="icon" name="event_note"></m3e-icon>
             <span slot="label">Exam mode</span>
             <span id="examModeBannerText"></span>
           </m3e-callout>
