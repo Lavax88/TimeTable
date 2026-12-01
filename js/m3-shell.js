@@ -23,6 +23,7 @@ import 'https://esm.sh/@m3e/web@latest/dialog';
 import 'https://esm.sh/@m3e/web@latest/list';
 import 'https://esm.sh/@m3e/web@latest/callout';
 import 'https://esm.sh/@m3e/web@latest/gestures/swipe';
+import 'https://esm.sh/@m3e/web@latest/gestures/long-press';
 
 const THEME_COLORS = {
   dark: '#121318',
@@ -150,9 +151,21 @@ function bindNavigation() {
   });
 }
 
+function bindAdminLongPress() {
+  const gesture = document.getElementById('adminLongPress');
+  if (!gesture) return;
+  gesture.addEventListener('gesture', (event) => {
+    const detail = event.detail || {};
+    if (detail.phase === 'end') {
+      window.location.href = 'admin.html';
+    }
+  });
+}
+
 function initShell() {
   syncTheme();
   bindNavigation();
+  bindAdminLongPress();
 }
 
 window.M3Shell = {

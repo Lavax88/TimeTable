@@ -123,6 +123,12 @@ m3e-theme {
   border-bottom: 1px solid var(--md-sys-color-outline-variant);
 }
 
+#appBarTitle {
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+}
+
 .m3-shell-body {
   display: flex;
   flex: 1;

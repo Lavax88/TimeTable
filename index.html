@@ -68,11 +68,9 @@
         <m3e-icon-button id="themeToggle" aria-label="Toggle theme" title="Toggle theme">
           <span class="material-symbols-outlined" id="themeToggleIcon">dark_mode</span>
         </m3e-icon-button>
-        <m3e-icon-button id="adminHeaderLink" href="admin.html" aria-label="Admin dashboard" title="Admin dashboard">
-          <span class="material-symbols-outlined">admin_panel_settings</span>
-        </m3e-icon-button>
       </div>
     </m3e-app-bar>
+    <m3e-long-press-gesture id="adminLongPress" for="appBarTitle" min-duration="5000"></m3e-long-press-gesture>
 
     <div class="m3-shell-body">
       <!-- Desktop Navigation Rail -->
@@ -88,10 +86,6 @@
         <m3e-nav-item data-nav-view="subjects">
           <span slot="icon" class="material-symbols-outlined">menu_book</span>
           Subjects
-        </m3e-nav-item>
-        <m3e-nav-item data-nav-admin="true" href="admin.html">
-          <span slot="icon" class="material-symbols-outlined">admin_panel_settings</span>
-          Admin
         </m3e-nav-item>
       </m3e-nav-rail>
 
@@ -236,10 +230,6 @@
       <m3e-nav-item data-nav-view="subjects">
         <span slot="icon" class="material-symbols-outlined">menu_book</span>
         Subjects
-      </m3e-nav-item>
-      <m3e-nav-item data-nav-admin="true" href="admin.html">
-        <span slot="icon" class="material-symbols-outlined">admin_panel_settings</span>
-        Admin
       </m3e-nav-item>
     </m3e-nav-bar>
   </div>
