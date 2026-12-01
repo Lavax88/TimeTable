@@ -360,7 +360,6 @@ m3e-button.tab {
 }
 
 m3e-list.day-segmented-list {
-  display: block;
   width: 100%;
   --m3e-segmented-list-segment-gap: 8px;
   --m3e-segmented-list-container-shape: 20px;
