@@ -3,66 +3,36 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>Weekly Class Timetable</title>
+  <title>S3 CSE Timetable</title>
   <meta name="description" content="Weekly class timetable and schedule for KTU S3 Computer Science students and faculty.">
 
-  <meta name="theme-color" id="themeColorMeta" content="#17181f">
-  <meta name="theme-color" id="themeColorLight" media="(prefers-color-scheme: light)" content="#f5f4f1">
-  <meta name="theme-color" id="themeColorDark" media="(prefers-color-scheme: dark)" content="#17181f">
+  <meta name="theme-color" id="themeColorMeta" content="#121318">
+  <meta name="theme-color" id="themeColorLight" media="(prefers-color-scheme: light)" content="#f9f9ff">
+  <meta name="theme-color" id="themeColorDark" media="(prefers-color-scheme: dark)" content="#121318">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" id="appleStatusBarMeta" content="black-translucent">
 
-  <!-- Background Pattern Initialization: immediate inline script prevents flash of wrong pattern -->
+  <!-- Theme initialization: prevents flash of wrong theme -->
   <script>
     (function() {
-      const savedTheme = localStorage.getItem("timetableTheme");
-      const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
-      const theme = savedTheme ? savedTheme : (prefersDark ? "dark" : "light");
-      document.documentElement.setAttribute("data-theme", theme);
-      const isDark = theme === "dark";
-      const color = isDark ? "#17181f" : "#f5f4f1";
-      const mMeta = document.getElementById("themeColorMeta");
-      if (mMeta) mMeta.setAttribute("content", color);
-      const mLight = document.getElementById("themeColorLight");
-      if (mLight) mLight.setAttribute("content", color);
-      const mDark = document.getElementById("themeColorDark");
-      if (mDark) mDark.setAttribute("content", color);
-      const appleMeta = document.getElementById("appleStatusBarMeta");
-      if (appleMeta) {
-        appleMeta.setAttribute("content", isDark ? "black-translucent" : "default");
-      }
-      try {
-        const isDev =
-          window.location.hostname === "localhost" ||
-          window.location.hostname === "127.0.0.1" ||
-          window.location.hostname.includes("dev") ||
-          window.location.search.includes("dev=1") ||
-          window.location.protocol === "file:";
-
-        const patterns = ["dots", "grid", "blueprint", "mesh", "screentone"];
-        let pattern = "dots";
-
-        if (isDev) {
-          pattern = sessionStorage.getItem("timetableDevPattern") || "dots";
-        } else {
-          pattern = sessionStorage.getItem("timetableMainPattern");
-          if (!pattern || !patterns.includes(pattern)) {
-            pattern = patterns[Math.floor(Math.random() * patterns.length)];
-            sessionStorage.setItem("timetableMainPattern", pattern);
-          }
-        }
-        document.documentElement.classList.add("pattern-" + pattern);
-      } catch (_) {}
+      var saved = null;
+      try { saved = localStorage.getItem("timetableTheme"); } catch (_) {}
+      var prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+      document.documentElement.setAttribute("data-theme", saved || (prefersDark ? "dark" : "light"));
     })();
   </script>
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=swap" rel="stylesheet">
 
-  <link rel="stylesheet" href="css/index.css?v=36">
-  <link rel="stylesheet" href="css/features.css?v=36">
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/index.css">
+  <link rel="stylesheet" href="css/features.css">
+
+  <script type="module" src="js/m3-shell.js"></script>
 
   <link rel="icon" type="image/png" href="logo.png?v=5">
   <link rel="apple-touch-icon" href="logo.png?v=5">
@@ -73,219 +43,276 @@
 </head>
 <body>
 
-<div class="wrap">
-  <header>
-    <div class="header-actions">
-      <button class="theme-toggle" id="themeToggle" aria-label="Toggle theme">
-        <svg aria-hidden="true" class="theme-icon-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
-        <svg aria-hidden="true" class="theme-icon-sun" style="display:none;" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
-      </button>
-      <button class="theme-toggle" id="installHeaderBtn" aria-label="Install app">
-        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-      </button>
-    </div>
-
-    <h1 id="mainTitle">Weekly Class Timetable</h1>
-    <div class="meta-row">
-      <span class="meta-chip">CSE Department</span>
-      <span class="meta-chip">Semester S3</span>
-      <span class="meta-chip"><svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;margin-right:4px;"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>Room A409</span>
-      <span class="meta-chip">Batch advisors: Sweety C. Joy, Preeja Mol</span>
-    </div>
-  </header>
-
-  <div id="upcomingTasks"></div>
-
-  <!-- Break timer overlay (between urgent tasks and the day tabs) -->
-  <div id="breakOverlay" style="display:none;">
-    <div class="break-overlay-inner">
-      <div class="break-overlay-label">On break</div>
-      <div class="break-circle-wrap">
-        <svg aria-hidden="true" viewBox="0 0 36 36" class="break-circle-svg">
-          <path class="break-circle-bg" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"/>
-          <path class="break-circle-fill" stroke-dasharray="100 100" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"/>
-        </svg>
-        <span class="break-circle-time" id="breakOverlayTime">00:00</span>
+<m3e-theme id="m3Theme" color="#4F46E5" motion="expressive">
+  <div class="m3-shell">
+    <!-- Top App Bar -->
+    <m3e-app-bar centered class="m3-app-bar">
+      <m3e-icon-button slot="leading" id="installHeaderBtn" aria-label="Install app" title="Install app">
+        <span class="material-symbols-outlined">download</span>
+      </m3e-icon-button>
+      <span slot="title" id="appBarTitle">S3 CSE Timetable</span>
+      <span slot="subtitle">S3 CSE · Room A409</span>
+      <div slot="trailing" class="app-bar-actions">
+        <m3e-icon-button id="accentColorBtn" aria-label="Theme color" title="Theme color">
+          <m3e-dialog-trigger for="themeColorDialog"></m3e-dialog-trigger>
+          <span class="material-symbols-outlined" aria-hidden="true">palette</span>
+        </m3e-icon-button>
+        <m3e-icon-button id="themeToggle" aria-label="Toggle theme" title="Toggle theme">
+          <span class="material-symbols-outlined" id="themeToggleIcon">dark_mode</span>
+        </m3e-icon-button>
       </div>
-      <div class="break-overlay-next-label">Up next</div>
-      <div class="break-overlay-next" id="breakOverlayNext">-</div>
-      <button class="break-view-timetable-btn" id="breakViewTimetableBtn">View Timetable</button>
+    </m3e-app-bar>
+    <m3e-long-press-gesture id="adminLongPress" for="appBarTitle" min-duration="3000"></m3e-long-press-gesture>
+
+    <div class="m3-shell-body">
+      <!-- Desktop Navigation Rail -->
+      <m3e-nav-rail class="m3-nav-rail" aria-label="Primary navigation">
+        <m3e-nav-item data-nav-view="schedule" selected>
+          <span slot="icon" class="material-symbols-outlined">calendar_today</span>
+          Schedule
+        </m3e-nav-item>
+        <m3e-nav-item data-nav-view="tasks">
+          <span slot="icon" class="material-symbols-outlined">checklist</span>
+          Tasks
+        </m3e-nav-item>
+        <m3e-nav-item data-nav-view="subjects">
+          <span slot="icon" class="material-symbols-outlined">menu_book</span>
+          Subjects
+        </m3e-nav-item>
+      </m3e-nav-rail>
+
+      <main id="mainContent" class="m3-main wrap">
+        <!-- VIEW 1: SCHEDULE -->
+        <section id="view-schedule" class="m3-view m3-view--active" aria-label="Class schedule">
+          <!-- Live Focus Hero Card (Active period, Holiday, Weekend, or After-hours) -->
+          <m3e-card id="liveHeroCard" class="live-hero-card" variant="elevated" style="display:none;"></m3e-card>
+
+          <!-- Break Timer Overlay -->
+          <m3e-card id="breakOverlay" class="break-overlay-card" variant="outlined" style="display:none;">
+            <div class="break-overlay-inner">
+              <div class="break-overlay-label">
+                <span class="material-symbols-outlined" aria-hidden="true">coffee</span>
+                On break
+              </div>
+              <div class="break-circle-wrap">
+                <m3e-circular-progress-indicator id="breakProgressRing" variant="wavy" value="0" max="100"></m3e-circular-progress-indicator>
+                <span class="break-circle-time num" id="breakOverlayTime">00:00</span>
+              </div>
+              <div class="break-overlay-next-wrap">
+                <div class="break-overlay-next-label">Up next</div>
+                <div class="break-overlay-next" id="breakOverlayNext">-</div>
+              </div>
+              <m3e-button id="breakViewTimetableBtn" variant="tonal">View Timetable</m3e-button>
+            </div>
+          </m3e-card>
+
+          <!-- Exam Mode Banner & Content -->
+          <m3e-callout id="examModeBanner" class="exam-banner" variant="primary" role="status" style="display:none;">
+            <m3e-icon slot="icon" name="event_note"></m3e-icon>
+            <span slot="label">Exam mode</span>
+            <span id="examModeBannerText"></span>
+          </m3e-callout>
+          <div id="examModeContent"></div>
+
+          <!-- Urgent Tasks Strip (due within 48h) -->
+          <m3e-callout id="urgentTasksStrip" class="urgent-tasks-strip" variant="tertiary" style="display:none;">
+            <m3e-icon slot="icon" name="notification_important"></m3e-icon>
+            <span slot="label" id="urgentStripTitle">Upcoming within 48h</span>
+            <div class="urgent-strip-inner">
+              <span id="urgentStripDetail"></span>
+              <m3e-button id="urgentViewTasksBtn" variant="tonal">View Tasks</m3e-button>
+            </div>
+          </m3e-callout>
+
+          <!-- Day Switcher Tabs & Swipeable Panels -->
+          <m3e-button-group class="tabs" id="tabs" variant="connected" aria-label="Day selector"></m3e-button-group>
+          <div id="panels"></div>
+        </section>
+
+        <!-- VIEW 2: TASKS -->
+        <section id="view-tasks" class="m3-view" aria-label="Tasks and deadlines">
+          <div class="m3-section-header">
+            <h2 class="m3-section-title">Tasks &amp; Deadlines</h2>
+            <p class="m3-section-sub">Tests, assignments, and reminders for S3 CSE</p>
+          </div>
+          <m3e-filter-chip-set id="taskFilterChips" class="task-filter-chips" aria-label="Filter tasks">
+            <m3e-filter-chip data-filter="all" value="all" selected>All</m3e-filter-chip>
+            <m3e-filter-chip data-filter="tests" value="tests">Exam</m3e-filter-chip>
+            <m3e-filter-chip data-filter="deadlines" value="deadlines">Deadlines</m3e-filter-chip>
+            <m3e-filter-chip data-filter="done" value="done">Completed</m3e-filter-chip>
+          </m3e-filter-chip-set>
+          <div id="upcomingTasks" class="tasks-list"></div>
+        </section>
+
+        <!-- VIEW 3: SUBJECTS -->
+        <section id="view-subjects" class="m3-view" aria-label="Subjects and faculty">
+          <div class="m3-section-header">
+            <h2 class="m3-section-title">Subjects &amp; Faculty</h2>
+            <p class="m3-section-sub">KTU S3 Computer Science &amp; Engineering · Room A409</p>
+          </div>
+
+          <m3e-card class="advisors-card" variant="filled">
+            <div class="advisors-card-inner">
+              <div class="advisors-icon">
+                <span class="material-symbols-outlined" aria-hidden="true">supervisor_account</span>
+              </div>
+              <div class="advisors-info">
+                <span class="advisors-label">Batch Advisors</span>
+                <strong class="advisors-names">Sweety C. Joy &amp; Preeja Mol</strong>
+              </div>
+            </div>
+          </m3e-card>
+
+          <div class="legend-grid" id="legend"></div>
+        </section>
+
+        <!-- DEV-ONLY: dev controls (activates on dev environments) -->
+        <m3e-card id="devPanel" class="dev-panel" variant="outlined" style="display:none;">
+          <div class="dev-section">
+            <div class="dev-label">Dev: Viewport UI</div>
+            <m3e-button-group class="dev-btn-group" id="devViewportGroup" variant="connected" aria-label="Viewport UI">
+              <m3e-button variant="tonal" toggle selected data-viewport="auto">Auto (Default)</m3e-button>
+              <m3e-button variant="tonal" toggle data-viewport="mobile">Mobile UI</m3e-button>
+              <m3e-button variant="tonal" toggle data-viewport="desktop">Desktop UI</m3e-button>
+            </m3e-button-group>
+          </div>
+
+          <div class="dev-section">
+            <div class="dev-label">Dev: Override date &amp; time</div>
+            <div class="dev-controls-row">
+              <m3e-form-field variant="outlined" class="dev-picker-field">
+                <label slot="label" for="devDateInput">Date</label>
+                <input type="text" id="devDateInput" placeholder="YYYY-MM-DD" readonly autocomplete="off">
+                <m3e-icon-button slot="suffix" aria-label="Select date">
+                  <span class="material-symbols-outlined" aria-hidden="true">calendar_month</span>
+                  <m3e-datepicker-toggle for="devDatePicker"></m3e-datepicker-toggle>
+                </m3e-icon-button>
+              </m3e-form-field>
+              <m3e-datepicker id="devDatePicker" variant="auto"></m3e-datepicker>
+
+              <m3e-form-field variant="outlined" class="dev-picker-field">
+                <label slot="label" for="devTimeInput">Time</label>
+                <input type="text" id="devTimeInput" placeholder="HH:MM" readonly autocomplete="off">
+                <m3e-icon-button slot="suffix" aria-label="Select time">
+                  <span class="material-symbols-outlined" aria-hidden="true">schedule</span>
+                  <m3e-timepicker-toggle for="devTimePicker"></m3e-timepicker-toggle>
+                </m3e-icon-button>
+              </m3e-form-field>
+              <m3e-timepicker id="devTimePicker" variant="auto" format="24"></m3e-timepicker>
+
+              <m3e-button id="devDateReset" variant="outlined">Reset</m3e-button>
+            </div>
+            <div class="dev-hint" id="devDateLabel"></div>
+          </div>
+        </m3e-card>
+      </main>
     </div>
+
+    <!-- Mobile Bottom Navigation Bar -->
+    <m3e-nav-bar class="m3-nav-bar" aria-label="Mobile navigation">
+      <m3e-nav-item data-nav-view="schedule" selected>
+        <span slot="icon" class="material-symbols-outlined">calendar_today</span>
+        Schedule
+      </m3e-nav-item>
+      <m3e-nav-item data-nav-view="tasks">
+        <span slot="icon" class="material-symbols-outlined">checklist</span>
+        Tasks
+      </m3e-nav-item>
+      <m3e-nav-item data-nav-view="subjects">
+        <span slot="icon" class="material-symbols-outlined">menu_book</span>
+        Subjects
+      </m3e-nav-item>
+    </m3e-nav-bar>
   </div>
 
-  <div id="examModeBanner" class="exam-banner"></div>
-  <div id="examModeContent"></div>
-
-  <nav class="tabs" id="tabs"></nav>
-  <div id="panels"></div>
-
-
-  <p class="legend-title">Subjects &amp; faculty</p>
-  <div class="legend-grid" id="legend"></div>
-
-  <!-- DEV-ONLY: dev controls (activates on dev environments) -->
-  <div id="devPanel" class="dev-panel" style="display:none;">
-    <div class="dev-section">
-      <div class="dev-label">Dev: Viewport UI</div>
-      <div class="dev-btn-group" id="devViewportGroup">
-        <button type="button" class="dev-toggle-btn active" data-viewport="auto">Auto (Default)</button>
-        <button type="button" class="dev-toggle-btn" data-viewport="mobile">Mobile UI</button>
-        <button type="button" class="dev-toggle-btn" data-viewport="desktop">Desktop UI</button>
-      </div>
-    </div>
-
-    <div class="dev-section">
-      <div class="dev-label">Dev: Background Pattern</div>
-      <div class="dev-btn-group" id="devPatternGroup">
-        <button type="button" class="dev-toggle-btn active" data-pattern="dots">Dots</button>
-        <button type="button" class="dev-toggle-btn" data-pattern="grid">Grid</button>
-        <button type="button" class="dev-toggle-btn" data-pattern="blueprint">Blueprint</button>
-        <button type="button" class="dev-toggle-btn" data-pattern="mesh">Diagonal Mesh</button>
-        <button type="button" class="dev-toggle-btn" data-pattern="screentone">Screentone</button>
-        <button type="button" class="dev-toggle-btn" data-pattern="none">Plain</button>
-      </div>
-    </div>
-
-    <div class="dev-section">
-      <div class="dev-label">Dev: Override date &amp; time</div>
-      <div class="dev-controls-row">
-        <!-- Themed Date Picker -->
-        <div class="dev-picker-wrapper" id="devDatePickerWrapper">
-          <div class="dev-picker-input-box">
-            <input type="text" id="devDateInput" class="dev-input dev-picker-input" placeholder="YYYY-MM-DD" readonly autocomplete="off">
-            <button type="button" class="dev-picker-btn" id="devDateBtn" title="Select date" aria-label="Select date">
-              <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
-                <line x1="16" y1="2" x2="16" y2="6"/>
-                <line x1="8" y1="2" x2="8" y2="6"/>
-                <line x1="3" y1="10" x2="21" y2="10"/>
-              </svg>
-            </button>
-          </div>
-          <div class="dev-popup dev-calendar-popup" id="devCalendarPopup" style="display:none;" role="dialog" aria-label="Calendar">
-            <div class="dev-popup-header">
-              <button type="button" class="dev-popup-nav-btn" id="devCalPrev" aria-label="Previous month">
-                <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
-              </button>
-              <span class="dev-popup-title" id="devCalTitle">September 2026</span>
-              <button type="button" class="dev-popup-nav-btn" id="devCalNext" aria-label="Next month">
-                <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
-              </button>
-            </div>
-            <div class="dev-cal-weekdays">
-              <span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span><span>Su</span>
-            </div>
-            <div class="dev-cal-grid" id="devCalGrid"></div>
-            <div class="dev-popup-footer">
-              <button type="button" class="dev-popup-action-btn" id="devCalTodayBtn">Today</button>
-              <button type="button" class="dev-popup-action-btn secondary" id="devCalCloseBtn">Close</button>
-            </div>
-          </div>
-        </div>
-
-        <!-- Themed Time Picker -->
-        <div class="dev-picker-wrapper" id="devTimePickerWrapper">
-          <div class="dev-picker-input-box">
-            <input type="text" id="devTimeInput" class="dev-input dev-picker-input" placeholder="HH:MM" readonly autocomplete="off">
-            <button type="button" class="dev-picker-btn" id="devTimeBtn" title="Select time" aria-label="Select time">
-              <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <circle cx="12" cy="12" r="10"/>
-                <polyline points="12 6 12 12 16 14"/>
-              </svg>
-            </button>
-          </div>
-          <div class="dev-popup dev-time-popup" id="devTimePopup" style="display:none;" role="dialog" aria-label="Time picker">
-            <div class="dev-popup-header">
-              <span class="dev-popup-title">Select Time</span>
-            </div>
-            <div class="dev-time-section-label">Class Periods</div>
-            <div class="dev-time-presets" id="devTimePresets">
-              <button type="button" class="dev-time-preset-btn" data-time="08:30">08:30</button>
-              <button type="button" class="dev-time-preset-btn" data-time="09:25">09:25</button>
-              <button type="button" class="dev-time-preset-btn" data-time="10:35">10:35</button>
-              <button type="button" class="dev-time-preset-btn" data-time="11:30">11:30</button>
-              <button type="button" class="dev-time-preset-btn" data-time="12:25">12:25</button>
-              <button type="button" class="dev-time-preset-btn" data-time="13:15">13:15</button>
-              <button type="button" class="dev-time-preset-btn" data-time="14:10">14:10</button>
-              <button type="button" class="dev-time-preset-btn" data-time="15:05">15:05</button>
-            </div>
-            <div class="dev-time-section-label">Custom Hour &amp; Min</div>
-            <div class="dev-time-custom-row">
-              <div class="dev-time-col">
-                <label for="devTimeHourSelect" class="dev-time-sublabel">Hour</label>
-                <select id="devTimeHourSelect" class="dev-time-select"></select>
-              </div>
-              <div class="dev-time-colon">:</div>
-              <div class="dev-time-col">
-                <label for="devTimeMinSelect" class="dev-time-sublabel">Min</label>
-                <select id="devTimeMinSelect" class="dev-time-select"></select>
-              </div>
-              <button type="button" class="dev-popup-action-btn" id="devTimeApplyBtn" style="align-self:flex-end;">Apply</button>
-            </div>
-            <div class="dev-popup-footer">
-              <button type="button" class="dev-popup-action-btn" id="devTimeNowBtn">Now</button>
-              <button type="button" class="dev-popup-action-btn secondary" id="devTimeCloseBtn">Close</button>
-            </div>
-          </div>
-        </div>
-
-        <button type="button" id="devDateReset" class="dev-btn">Reset</button>
-      </div>
-      <div class="dev-hint" id="devDateLabel"></div>
-    </div>
-  </div>
-
-</div>
-
-<!-- Install popup -->
-<div id="installBanner" class="install-banner" role="alert" aria-live="polite">
-  <div class="install-backdrop"></div>
-  <div class="install-card">
-    <button class="install-close" id="closeBtn">&times;</button>
+  <!-- Install popup -->
+  <m3e-dialog id="installBanner" class="install-dialog" dismissible>
+    <span slot="header" id="installDialogHeader">Install Timetable</span>
 
     <div class="install-chrome">
-      <div class="install-icon">
-        <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="4" ry="4"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+      <div class="install-dialog-body">
+        <div class="install-icon">
+          <span class="material-symbols-outlined" aria-hidden="true">install_mobile</span>
+        </div>
+        <div class="install-text">
+          <span>Add to your home screen for quick offline access</span>
+        </div>
       </div>
-      <div class="install-text">
-        <strong>Install Timetable</strong>
-        <span>Add to your home screen for quick access</span>
-      </div>
-      <button class="install-btn" id="installBtn">Install App</button>
-      <button class="install-link" id="dismissBtn">Maybe later</button>
     </div>
 
     <div class="install-ios" style="display:none;">
-      <div class="install-icon">
-        <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
+      <div class="install-dialog-body">
+        <div class="install-icon">
+          <span class="material-symbols-outlined" aria-hidden="true">ios_share</span>
+        </div>
+        <div class="install-text">
+          <span class="install-hint">
+            Tap the Share icon &rarr; scroll down &rarr; “Add to Home Screen”
+          </span>
+        </div>
       </div>
-      <div class="install-text">
-        <strong>Install on iPhone</strong>
-        <span class="install-hint">
-          Tap the Share icon &rarr; scroll down &rarr; “Add to Home Screen”
-        </span>
-      </div>
-      <button class="install-btn install-btn-secondary" id="dismissIOSBtn">Got it</button>
     </div>
 
     <div class="install-unsupported" style="display:none;">
-      <div class="install-icon">
-        <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+      <div class="install-dialog-body">
+        <div class="install-icon">
+          <span class="material-symbols-outlined" aria-hidden="true">info</span>
+        </div>
+        <div class="install-text">
+          <span>Open this site in Chrome or Edge to install the timetable as an app</span>
+        </div>
       </div>
-      <div class="install-text">
-        <strong>Install not available</strong>
-        <span>Open this site in Chrome or Edge to install the timetable as an app</span>
-      </div>
-      <button class="install-btn install-btn-secondary" id="dismissUnsupportedBtn">Got it</button>
     </div>
-  </div>
-</div>
 
-<script src="js/client-store.js?v=34"></script>
-<script src="js/schedule-engine.js?v=34"></script>
-<script src="js/swipe-navigator.js?v=34"></script>
-<script src="js/timetable.js?v=34"></script>
-<script src="js/features.js?v=34"></script>
+    <div slot="actions" class="install-actions">
+      <div class="install-chrome-actions">
+        <m3e-button class="install-link" id="dismissBtn" variant="text">Maybe later</m3e-button>
+        <m3e-button class="install-btn" id="installBtn" variant="filled">Install App</m3e-button>
+      </div>
+      <div class="install-ios-actions" style="display:none;">
+        <m3e-button class="install-btn" id="dismissIOSBtn" variant="tonal">Got it</m3e-button>
+      </div>
+      <div class="install-unsupported-actions" style="display:none;">
+        <m3e-button class="install-btn" id="dismissUnsupportedBtn" variant="tonal">Got it</m3e-button>
+      </div>
+    </div>
+  </m3e-dialog>
+
+  <!-- Theme Color Picker Dialog -->
+  <m3e-dialog id="themeColorDialog" class="color-dialog" dismissible>
+    <span slot="header">Theme Color</span>
+    <div class="color-dialog-body">
+      <p class="color-dialog-hint" id="colorAutoStatus">Auto: using browser accent or stock fallback.</p>
+      <div class="color-swatches-grid" role="radiogroup" aria-label="Preset theme colors">
+        <button type="button" class="color-swatch" data-seed-color="#4F46E5" aria-label="Stock Indigo" title="Stock Indigo (#4F46E5)" style="--swatch-color:#4F46E5"></button>
+        <button type="button" class="color-swatch" data-seed-color="#0D9488" aria-label="Teal" title="Teal (#0D9488)" style="--swatch-color:#0D9488"></button>
+        <button type="button" class="color-swatch" data-seed-color="#16A34A" aria-label="Emerald" title="Emerald (#16A34A)" style="--swatch-color:#16A34A"></button>
+        <button type="button" class="color-swatch" data-seed-color="#0284C7" aria-label="Sky" title="Sky (#0284C7)" style="--swatch-color:#0284C7"></button>
+        <button type="button" class="color-swatch" data-seed-color="#7C3AED" aria-label="Violet" title="Violet (#7C3AED)" style="--swatch-color:#7C3AED"></button>
+        <button type="button" class="color-swatch" data-seed-color="#E11D48" aria-label="Rose" title="Rose (#E11D48)" style="--swatch-color:#E11D48"></button>
+        <button type="button" class="color-swatch" data-seed-color="#EA580C" aria-label="Coral" title="Coral (#EA580C)" style="--swatch-color:#EA580C"></button>
+        <button type="button" class="color-swatch" data-seed-color="#D97706" aria-label="Amber" title="Amber (#D97706)" style="--swatch-color:#D97706"></button>
+      </div>
+      <label class="color-custom-row" for="customSeedColorInput">
+        <span class="color-custom-label">Custom color</span>
+        <span class="color-custom-controls">
+          <span class="color-hex-code num" id="customSeedHexLabel">#4F46E5</span>
+          <input type="color" id="customSeedColorInput" value="#4F46E5" aria-label="Custom accent color">
+        </span>
+      </label>
+    </div>
+    <div slot="actions" class="color-dialog-actions">
+      <m3e-button id="resetSeedColorBtn" variant="text">Use Auto</m3e-button>
+      <m3e-button id="closeSeedColorBtn" variant="tonal">Done</m3e-button>
+    </div>
+  </m3e-dialog>
+</m3e-theme>
+
+<script src="js/client-store.js"></script>
+<script src="js/schedule-engine.js"></script>
+<script src="js/swipe-navigator.js"></script>
+<script type="module" src="js/timetable.js"></script>
+<script type="module" src="js/features.js"></script>
 <script>
   if ('serviceWorker' in navigator) {
     let refreshing = false;
@@ -296,7 +323,7 @@
       }
     });
     window.addEventListener('load', function() {
-      navigator.serviceWorker.register('./sw.js?v=36')
+      navigator.serviceWorker.register('./sw.js')
         .then(function(reg) {
           reg.update();
         })

@@ -78,7 +78,10 @@
     },
     "LABCOMBO": {
       "name": "DS / DE Lab",
-      "subLine": "PCCSL307 - Ms. Shruthy Chandran<br>PCCSL308 - Ms. Jefia R Wilson",
+      "subLines": [
+        "PCCSL307 - Ms. Shruthy Chandran",
+        "PCCSL308 - Ms. Jefia R Wilson"
+      ],
       "chipLabel": "Lab",
       "accentKey": "LAB"
     }
@@ -290,42 +293,5 @@
         ""
       ]
     ]
-  },
-  "LEGEND": [
-    [
-      "TOC",
-      "Theory of Computation",
-      "PCCST302 · Ms. Thilakavathi A"
-    ],
-    [
-      "EE",
-      "Economics For Engineers",
-      "UCHUT346 · Ms. Rose Paul"
-    ],
-    [
-      "DS",
-      "Data Structures and Algorithms",
-      "PCCST303 · Ms. Shruthy Chandran"
-    ],
-    [
-      "MAT",
-      "Mathematics for CS & IS",
-      "GAMAT301 · Ms. Femy Francis"
-    ],
-    [
-      "OOP",
-      "Object Oriented Programming",
-      "PBCST304 · Ms. Preeja Mol Prasad"
-    ],
-    [
-      "DAL",
-      "Digital Electronics & Logic Design",
-      "GAEST305 · Ms. Jefia R Wilson"
-    ],
-    [
-      "LAB",
-      "DS / DE Lab",
-      "PCCSL307 - Ms. Shruthy Chandran / PCCSL308 - Ms. Jefia R Wilson"
-    ]
-  ]
+  }
 }

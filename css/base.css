@@ -1,47 +1,179 @@
 *, *::before, *::after { box-sizing: border-box; }
-html, body { overflow-x: clip; }
-html { scrollbar-color: var(--color-muted) var(--color-paper); scroll-padding-top: var(--space-3xl); }
+
+html, body {
+  overflow-x: clip;
+}
+
+html {
+  scrollbar-color: var(--md-sys-color-outline) var(--md-sys-color-surface);
+  scroll-padding-top: var(--app-bar-height);
+}
+
 body {
   margin: 0;
-  background-color: var(--color-paper);
-  color: var(--color-ink);
+  background-color: var(--md-sys-color-surface);
+  color: var(--md-sys-color-on-surface);
   font-family: var(--font-body);
   font-size: var(--text-md);
   line-height: 1.55;
   -webkit-font-smoothing: antialiased;
-  caret-color: var(--color-accent);
+  caret-color: var(--md-sys-color-primary);
 }
-::selection { background: color-mix(in oklab, var(--color-accent) 26%, transparent); color: var(--color-ink); }
-:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
-a { color: inherit; text-decoration-thickness: 1px; text-underline-offset: 0.16em; }
+
+::selection {
+  background: color-mix(in oklab, var(--md-sys-color-primary) 26%, transparent);
+  color: var(--md-sys-color-on-surface);
+}
+
+a:focus-visible,
+button:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid var(--md-sys-color-primary);
+  outline-offset: 2px;
+}
+
+/* M3E components and form-field controls render their own focus rings/borders */
+m3e-form-field :focus,
+m3e-form-field :focus-visible,
+m3e-button:focus-visible,
+m3e-icon-button:focus-visible,
+m3e-select:focus-visible,
+m3e-filter-chip:focus-visible,
+m3e-input-chip:focus-visible,
+m3e-switch:focus-visible,
+m3e-checkbox:focus-visible,
+m3e-nav-item:focus-visible,
+m3e-date-input:focus-visible,
+m3e-list-item:focus-visible {
+  outline: none;
+}
+
+a {
+  color: inherit;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.16em;
+}
+
 h1, h2, h3 {
   margin: 0;
   font-family: var(--font-display);
   font-weight: var(--display-weight, 500);
   font-synthesis: none;
   letter-spacing: var(--tracking-display);
-  line-height: 1.1;
+  line-height: 1.15;
   overflow-wrap: break-word;
   min-width: 0;
   text-wrap: balance;
 }
+
 h1 { max-width: 25ch; font-size: var(--text-display); }
 h2 { max-width: 30ch; font-size: var(--text-section); }
 h3 { max-width: 40ch; font-size: var(--text-title); line-height: 1.25; }
-.lead { font-size: var(--text-lead); line-height: 1.5; max-width: 52ch; }
+
 p { margin: 0; text-wrap: pretty; }
 p:not([class]) { max-width: 65ch; }
+
 img, video { max-width: 100%; height: auto; display: block; }
 svg { display: block; }
 [hidden] { display: none !important; }
+
 button, input, select, textarea { font: inherit; }
 button:active { transform: translateY(1px); }
 button:disabled, input:disabled, select:disabled { opacity: 0.5; cursor: not-allowed; }
-.container { width: 100%; max-width: var(--container); margin-inline: auto; padding-inline: var(--gutter); box-sizing: border-box; }
+
 .num, .figure, td.num { font-variant-numeric: tabular-nums; }
-.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* M3 Expressive App Shell Layout */
+m3e-theme {
+  display: block;
+  min-height: 100dvh;
+  background-color: var(--md-sys-color-surface);
+  color: var(--md-sys-color-on-surface);
+}
+
+.m3-shell {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
+
+.m3-shell m3e-app-bar {
+  position: sticky;
+  top: 0;
+  z-index: var(--z-sticky-nav);
+  background-color: var(--md-sys-color-surface-container-low);
+  border-bottom: 1px solid var(--md-sys-color-outline-variant);
+}
+
+#appBarTitle {
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+}
+
+.m3-shell-body {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+}
+
+.m3-main {
+  flex: 1;
+  min-width: 0;
+  touch-action: pan-y;
+  padding-top: var(--space-lg);
+  padding-bottom: calc(var(--nav-bar-height) + env(safe-area-inset-bottom, 0px) + var(--space-md));
+}
+
+/* Mobile Bottom Nav Bar (< 768px) */
+m3e-nav-bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: var(--z-sticky-nav);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  background-color: var(--md-sys-color-surface-container);
+  border-top: 1px solid var(--md-sys-color-outline-variant);
+}
+
+m3e-nav-rail {
+  display: none;
+}
+
+/* Desktop Nav Rail (>= 768px) */
+@media (min-width: 768px) {
+  m3e-nav-bar {
+    display: none !important;
+  }
+
+  m3e-nav-rail {
+    display: flex;
+    position: sticky;
+    top: var(--app-bar-height);
+    height: calc(100dvh - var(--app-bar-height));
+    z-index: var(--z-sticky);
+    flex-shrink: 0;
+    background-color: var(--md-sys-color-surface-container-low);
+    border-right: 1px solid var(--md-sys-color-outline-variant);
+  }
+
+  .m3-main {
+    padding-bottom: var(--space-xl);
+  }
+}
+
+/* View Switching */
+.m3-view {
+  display: none;
+}
+
+.m3-view.m3-view--active {
+  display: block;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  *:not(.keep-motion), *:not(.keep-motion)::before, *:not(.keep-motion)::after {
+  *, *::before, *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
