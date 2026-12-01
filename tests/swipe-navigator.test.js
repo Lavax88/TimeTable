@@ -63,3 +63,40 @@ test('SwipeNavigator - Lifecycle and listener binding', () => {
   assert.equal(containerEl._listeners['touchend'].length, 0);
   assert.equal(containerEl._listeners['wheel'].length, 0);
 });
+
+test('SwipeNavigator - createTouchSwipeDetector handles horizontal swipes, vertical scroll, and touchcancel', () => {
+  const targetEl = createMockElement();
+  const swipes = [];
+  const detector = SwipeNavigator.createTouchSwipeDetector({
+    targetEl,
+    getContext: (e) => ({ inPanels: Boolean(e.inPanels) }),
+    onSwipe: (dir, ctx) => swipes.push({ dir, ctx }),
+  });
+
+  detector.mount();
+  const start = targetEl._listeners['touchstart'][0];
+  const move = targetEl._listeners['touchmove'][0];
+  const end = targetEl._listeners['touchend'][0];
+  const cancel = targetEl._listeners['touchcancel'][0];
+
+  // Horizontal swipe left inside panels
+  start({ touches: [{ clientX: 300, clientY: 400 }], inPanels: true });
+  move({ touches: [{ clientX: 250, clientY: 402 }] });
+  end({ changedTouches: [{ clientX: 200, clientY: 404 }] });
+  assert.deepEqual(swipes, [{ dir: 'left', ctx: { inPanels: true } }]);
+
+  // Vertical scroll should be ignored
+  start({ touches: [{ clientX: 200, clientY: 400 }], inPanels: false });
+  move({ touches: [{ clientX: 202, clientY: 340 }] });
+  end({ changedTouches: [{ clientX: 120, clientY: 280 }] });
+  assert.equal(swipes.length, 1);
+
+  // touchcancel resets cleanly without triggering swipe
+  start({ touches: [{ clientX: 300, clientY: 400 }], inPanels: false });
+  move({ touches: [{ clientX: 250, clientY: 400 }] });
+  cancel();
+  end({ changedTouches: [{ clientX: 180, clientY: 400 }] });
+  assert.equal(swipes.length, 1);
+
+  detector.destroy();
+});

@@ -22,7 +22,6 @@ import 'https://esm.sh/@m3e/web@latest/timepicker';
 import 'https://esm.sh/@m3e/web@latest/dialog';
 import 'https://esm.sh/@m3e/web@latest/list';
 import 'https://esm.sh/@m3e/web@latest/callout';
-import 'https://esm.sh/@m3e/web@latest/gestures/swipe';
 import 'https://esm.sh/@m3e/web@latest/gestures/long-press';
 
 const THEME_COLORS = {

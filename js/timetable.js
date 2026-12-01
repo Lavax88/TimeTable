@@ -685,66 +685,59 @@ async function initTimetableApp() {
       updateContainerHeight(false);
     });
 
-    /* ---------- Unified Swipe Gesture (Days + App Tabs with Edge-Handoff) ---------- */
-    const mainSwipeGestureEl = document.getElementById("mainSwipeGesture");
+    /* ---------- Unified Touch Swipe Navigation (Days + App Tabs with Edge-Handoff) ---------- */
     const mainContentEl = document.getElementById("mainContent");
-    if (mainSwipeGestureEl && mainContentEl) {
+    if (mainContentEl && typeof SwipeNavigator !== "undefined" && typeof SwipeNavigator.createTouchSwipeDetector === "function") {
       const APP_VIEWS = ["schedule", "tasks", "subjects"];
       let lastSwipeAt = 0;
-      let swipeStartedInPanels = false;
-      let swipeIgnored = false;
 
-      mainContentEl.addEventListener("pointerdown", (e) => {
-        swipeStartedInPanels = Boolean(e.target.closest("#panels"));
-        swipeIgnored = Boolean(e.target.closest("#devPanel, m3e-dialog, input, select, .tabs"));
-      }, { passive: true });
+      const touchSwipe = SwipeNavigator.createTouchSwipeDetector({
+        targetEl: mainContentEl,
+        shouldIgnore: (e) => Boolean(e.target && e.target.closest && e.target.closest("#devPanel, m3e-dialog, input, select, .tabs")),
+        getContext: (e) => ({ inPanels: Boolean(e.target && e.target.closest && e.target.closest("#panels")) }),
+        onSwipe: (dir, ctx) => {
+          const nowMs = Date.now();
+          if (nowMs - lastSwipeAt < 250) return;
+          lastSwipeAt = nowMs;
 
-      mainSwipeGestureEl.addEventListener("gesture", (e) => {
-        const detail = e.detail || {};
-        if (detail.phase && detail.phase !== "end") return;
-        if (swipeIgnored) return;
-        const dir = detail.direction;
-        if (dir !== "left" && dir !== "right") return;
-        const nowMs = Date.now();
-        if (nowMs - lastSwipeAt < 250) return;
-        lastSwipeAt = nowMs;
+          const scheduleView = document.getElementById("view-schedule");
+          const isScheduleActive = scheduleView && scheduleView.classList.contains("m3-view--active");
+          const canSwipeDays = isScheduleActive
+            && ctx && ctx.inPanels
+            && !document.body.classList.contains("exam-mode")
+            && panelsEl.style.display !== "none";
 
-        const scheduleView = document.getElementById("view-schedule");
-        const isScheduleActive = scheduleView && scheduleView.classList.contains("m3-view--active");
-        const canSwipeDays = isScheduleActive
-          && swipeStartedInPanels
-          && !document.body.classList.contains("exam-mode")
-          && panelsEl.style.display !== "none";
-
-        if (canSwipeDays) {
-          const curIdx = DAYS.indexOf(currentDay);
-          if (curIdx !== -1) {
-            if (dir === "left") {
-              if (curIdx + 1 < DAYS.length) {
-                selectDay(DAYS[curIdx + 1], true);
+          if (canSwipeDays) {
+            const curIdx = DAYS.indexOf(currentDay);
+            if (curIdx !== -1) {
+              if (dir === "left") {
+                if (curIdx + 1 < DAYS.length) {
+                  selectDay(DAYS[curIdx + 1], true);
+                  return;
+                }
+                if (window.M3Shell && typeof window.M3Shell.setView === "function") {
+                  window.M3Shell.setView("tasks");
+                  return;
+                }
+              } else if (dir === "right" && curIdx - 1 >= 0) {
+                selectDay(DAYS[curIdx - 1], true);
                 return;
               }
-              if (window.M3Shell && typeof window.M3Shell.setView === "function") {
-                window.M3Shell.setView("tasks");
-                return;
-              }
-            } else if (dir === "right" && curIdx - 1 >= 0) {
-              selectDay(DAYS[curIdx - 1], true);
-              return;
             }
           }
-        }
 
-        const activeViewEl = APP_VIEWS.find((name) => {
-          const el = document.getElementById(`view-${name}`);
-          return el && el.classList.contains("m3-view--active");
-        }) || "schedule";
-        const viewIdx = APP_VIEWS.indexOf(activeViewEl);
-        const nextViewIdx = dir === "left" ? viewIdx + 1 : viewIdx - 1;
-        if (nextViewIdx >= 0 && nextViewIdx < APP_VIEWS.length && window.M3Shell && typeof window.M3Shell.setView === "function") {
-          window.M3Shell.setView(APP_VIEWS[nextViewIdx]);
-        }
+          const activeViewEl = APP_VIEWS.find((name) => {
+            const el = document.getElementById(`view-${name}`);
+            return el && el.classList.contains("m3-view--active");
+          }) || "schedule";
+          const viewIdx = APP_VIEWS.indexOf(activeViewEl);
+          const nextViewIdx = dir === "left" ? viewIdx + 1 : viewIdx - 1;
+          if (nextViewIdx >= 0 && nextViewIdx < APP_VIEWS.length && window.M3Shell && typeof window.M3Shell.setView === "function") {
+            window.M3Shell.setView(APP_VIEWS[nextViewIdx]);
+          }
+        },
       });
+      touchSwipe.mount();
     }
 
     /* ---------- Legend (Subjects View) ---------- */

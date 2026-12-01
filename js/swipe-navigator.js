@@ -239,7 +239,103 @@
     };
   }
 
+  function createTouchSwipeDetector(config) {
+    const {
+      targetEl,
+      shouldIgnore,
+      onSwipe,
+      minDistance = 48,
+      flickDistance = 28,
+      flickVelocity = 0.35,
+      axisLockThreshold = 10,
+    } = config;
+
+    let startX = 0;
+    let startY = 0;
+    let startTime = 0;
+    let tracking = false;
+    let lockedAxis = null;
+    let context = null;
+
+    function reset() {
+      tracking = false;
+      lockedAxis = null;
+      context = null;
+    }
+
+    function onTouchStart(e) {
+      if (!e.touches || e.touches.length !== 1) {
+        reset();
+        return;
+      }
+      if (typeof shouldIgnore === 'function' && shouldIgnore(e)) {
+        reset();
+        return;
+      }
+      startX = e.touches[0].clientX;
+      startY = e.touches[0].clientY;
+      startTime = Date.now();
+      tracking = true;
+      lockedAxis = null;
+      context = typeof config.getContext === 'function' ? config.getContext(e) : null;
+    }
+
+    function onTouchMove(e) {
+      if (!tracking) return;
+      if (!e.touches || e.touches.length !== 1) {
+        reset();
+        return;
+      }
+      if (lockedAxis) return;
+      const dx = e.touches[0].clientX - startX;
+      const dy = e.touches[0].clientY - startY;
+      const absX = Math.abs(dx);
+      const absY = Math.abs(dy);
+      if (Math.max(absX, absY) > axisLockThreshold) {
+        if (absY >= absX) {
+          reset();
+        } else {
+          lockedAxis = 'x';
+        }
+      }
+    }
+
+    function onTouchEnd(e) {
+      if (!tracking) return;
+      const wasLockedX = lockedAxis === 'x';
+      const savedContext = context;
+      reset();
+      if (!wasLockedX || !e.changedTouches || e.changedTouches.length === 0) return;
+
+      const dx = e.changedTouches[0].clientX - startX;
+      const absX = Math.abs(dx);
+      const dt = Math.max(1, Date.now() - startTime);
+      const velocity = absX / dt;
+
+      if (absX >= minDistance || (velocity >= flickVelocity && absX >= flickDistance)) {
+        onSwipe(dx < 0 ? 'left' : 'right', savedContext);
+      }
+    }
+
+    function mount() {
+      targetEl.addEventListener('touchstart', onTouchStart, { passive: true });
+      targetEl.addEventListener('touchmove', onTouchMove, { passive: true });
+      targetEl.addEventListener('touchend', onTouchEnd, { passive: true });
+      targetEl.addEventListener('touchcancel', reset, { passive: true });
+    }
+
+    function destroy() {
+      targetEl.removeEventListener('touchstart', onTouchStart);
+      targetEl.removeEventListener('touchmove', onTouchMove);
+      targetEl.removeEventListener('touchend', onTouchEnd);
+      targetEl.removeEventListener('touchcancel', reset);
+    }
+
+    return { mount, destroy };
+  }
+
   return {
     createSwipeNavigator,
+    createTouchSwipeDetector,
   };
 });
