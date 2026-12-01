@@ -491,7 +491,7 @@ async function initTimetableApp() {
       btn.setAttribute("aria-label", day);
 
       const tabLabel = day.slice(0, 3);
-      btn.innerHTML = `${tabLabel}<span class="dot" aria-hidden="true"></span>`;
+      btn.textContent = tabLabel;
 
       btn.addEventListener("beforeinput", (e) => {
         if (btn.classList.contains("active")) {
@@ -685,24 +685,64 @@ async function initTimetableApp() {
       updateContainerHeight(false);
     });
 
-    /* ---------- M3E Swipe Gesture to change day ---------- */
-    const swipeGestureEl = document.getElementById("panelsSwipeGesture");
-    if (swipeGestureEl) {
+    /* ---------- Unified Swipe Gesture (Days + App Tabs with Edge-Handoff) ---------- */
+    const mainSwipeGestureEl = document.getElementById("mainSwipeGesture");
+    const mainContentEl = document.getElementById("mainContent");
+    if (mainSwipeGestureEl && mainContentEl) {
+      const APP_VIEWS = ["schedule", "tasks", "subjects"];
       let lastSwipeAt = 0;
-      swipeGestureEl.addEventListener("gesture", (e) => {
+      let swipeStartedInPanels = false;
+      let swipeIgnored = false;
+
+      mainContentEl.addEventListener("pointerdown", (e) => {
+        swipeStartedInPanels = Boolean(e.target.closest("#panels"));
+        swipeIgnored = Boolean(e.target.closest("#devPanel, m3e-dialog, input, select, .tabs"));
+      }, { passive: true });
+
+      mainSwipeGestureEl.addEventListener("gesture", (e) => {
         const detail = e.detail || {};
         if (detail.phase && detail.phase !== "end") return;
+        if (swipeIgnored) return;
         const dir = detail.direction;
         if (dir !== "left" && dir !== "right") return;
         const nowMs = Date.now();
         if (nowMs - lastSwipeAt < 250) return;
         lastSwipeAt = nowMs;
 
-        const curIdx = DAYS.indexOf(currentDay);
-        if (curIdx === -1) return;
-        const nextIdx = dir === "left" ? curIdx + 1 : curIdx - 1;
-        if (nextIdx >= 0 && nextIdx < DAYS.length) {
-          selectDay(DAYS[nextIdx], true);
+        const scheduleView = document.getElementById("view-schedule");
+        const isScheduleActive = scheduleView && scheduleView.classList.contains("m3-view--active");
+        const canSwipeDays = isScheduleActive
+          && swipeStartedInPanels
+          && !document.body.classList.contains("exam-mode")
+          && panelsEl.style.display !== "none";
+
+        if (canSwipeDays) {
+          const curIdx = DAYS.indexOf(currentDay);
+          if (curIdx !== -1) {
+            if (dir === "left") {
+              if (curIdx + 1 < DAYS.length) {
+                selectDay(DAYS[curIdx + 1], true);
+                return;
+              }
+              if (window.M3Shell && typeof window.M3Shell.setView === "function") {
+                window.M3Shell.setView("tasks");
+                return;
+              }
+            } else if (dir === "right" && curIdx - 1 >= 0) {
+              selectDay(DAYS[curIdx - 1], true);
+              return;
+            }
+          }
+        }
+
+        const activeViewEl = APP_VIEWS.find((name) => {
+          const el = document.getElementById(`view-${name}`);
+          return el && el.classList.contains("m3-view--active");
+        }) || "schedule";
+        const viewIdx = APP_VIEWS.indexOf(activeViewEl);
+        const nextViewIdx = dir === "left" ? viewIdx + 1 : viewIdx - 1;
+        if (nextViewIdx >= 0 && nextViewIdx < APP_VIEWS.length && window.M3Shell && typeof window.M3Shell.setView === "function") {
+          window.M3Shell.setView(APP_VIEWS[nextViewIdx]);
         }
       });
     }

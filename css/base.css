@@ -138,6 +138,7 @@ m3e-theme {
 .m3-main {
   flex: 1;
   min-width: 0;
+  touch-action: pan-y;
   padding-top: var(--space-lg);
   padding-bottom: calc(var(--nav-bar-height) + env(safe-area-inset-bottom, 0px) + var(--space-md));
 }

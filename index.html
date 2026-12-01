@@ -93,7 +93,7 @@
         </m3e-nav-item>
       </m3e-nav-rail>
 
-      <main class="m3-main wrap">
+      <main id="mainContent" class="m3-main wrap">
         <!-- VIEW 1: SCHEDULE -->
         <section id="view-schedule" class="m3-view m3-view--active" aria-label="Class schedule">
           <!-- Live Focus Hero Card (Active period, Holiday, Weekend, or After-hours) -->
@@ -139,7 +139,6 @@
           <!-- Day Switcher Tabs & Swipeable Panels -->
           <m3e-button-group class="tabs" id="tabs" variant="connected" aria-label="Day selector"></m3e-button-group>
           <div id="panels"></div>
-          <m3e-swipe-gesture id="panelsSwipeGesture" for="panels" directions="left,right"></m3e-swipe-gesture>
         </section>
 
         <!-- VIEW 2: TASKS -->
@@ -219,6 +218,7 @@
           </div>
         </m3e-card>
       </main>
+      <m3e-swipe-gesture id="mainSwipeGesture" for="mainContent" directions="left,right"></m3e-swipe-gesture>
     </div>
 
     <!-- Mobile Bottom Navigation Bar -->

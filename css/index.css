@@ -306,20 +306,6 @@ m3e-button.tab {
   white-space: nowrap;
 }
 
-.tab .dot {
-  width: 5px;
-  height: 5px;
-  border-radius: var(--radius-pill);
-  background: var(--color-accent-2);
-  display: none;
-  flex-shrink: 0;
-  margin-left: 4px;
-}
-
-.tab.today .dot {
-  display: inline-block;
-}
-
 /* =========================================================
    6. DAY PANELS & PERIOD / EVENT CARDS
    ========================================================= */
