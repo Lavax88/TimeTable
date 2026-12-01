@@ -677,10 +677,6 @@ m3e-card.card.break.now {
   display: block;
 }
 
-.legend-grid m3e-list.day-segmented-list {
-  --m3e-segmented-list-segment-gap: 8px;
-}
-
 m3e-card.legend-item {
   display: block;
   border-radius: var(--radius-md);
