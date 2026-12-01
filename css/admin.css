@@ -201,10 +201,16 @@ m3e-form-field {
   gap: var(--space-sm, 12px);
 }
 
-.event-item {
-  display: block;
+m3e-list.admin-segmented-list {
   width: 100%;
-  --m3e-card-container-shape: 16px;
+  --m3e-segmented-list-segment-gap: 3px;
+  --m3e-segmented-list-container-shape: 20px;
+  --m3e-segmented-list-item-container-shape: 6px;
+  --m3e-segmented-list-item-container-color: var(--md-sys-color-surface-container-high, var(--color-paper-3));
+}
+
+.event-item {
+  width: 100%;
 }
 
 .event-item-inner {

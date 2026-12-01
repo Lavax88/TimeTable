@@ -685,15 +685,7 @@ m3e-card.card.break.now {
 }
 
 .legend-grid {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: var(--space-xs);
-}
-
-@media (min-width: 640px) {
-  .legend-grid {
-    grid-template-columns: repeat(2, 1fr);
-  }
+  display: block;
 }
 
 m3e-card.legend-item {

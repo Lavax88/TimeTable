@@ -387,9 +387,12 @@ function renderEventsList(events) {
     }
   });
 
+  const segList = document.createElement('m3e-list');
+  segList.setAttribute('variant', 'segmented');
+  segList.className = 'admin-segmented-list';
+
   activeEvents.forEach((ev, idx) => {
-    const item = document.createElement('m3e-card');
-    item.setAttribute('variant', 'filled');
+    const item = document.createElement('m3e-list-item');
     item.className = 'event-item';
     item.dataset.index = idx;
 
@@ -403,19 +406,13 @@ function renderEventsList(events) {
     }
 
     item.innerHTML = `
-      <div class="event-item-inner">
-        <div class="event-info-group">
-          <m3e-checkbox class="event-checkbox" data-index="${idx}" aria-label="Select event ${escapeHtml(displayTitle)}"></m3e-checkbox>
-          <div class="event-meta">
-            <span class="event-title-text">${escapeHtml(displayTitle)}</span>
-            <span class="event-subtitle-text">${escapeHtml(subtitleParts.join(' · '))}</span>
-          </div>
-        </div>
-        <div class="event-actions-group">
-          <m3e-button type="button" variant="text" size="small" class="edit-btn">Edit</m3e-button>
-          <m3e-button type="button" variant="text" size="small" class="danger-text-btn delete-event-btn">Delete</m3e-button>
-          ${isSeries ? `<m3e-button type="button" variant="tonal" size="small" class="danger-tonal-btn admin-btn-series">Delete All</m3e-button>` : ''}
-        </div>
+      <m3e-checkbox slot="leading" class="event-checkbox" data-index="${idx}" aria-label="Select event ${escapeHtml(displayTitle)}"></m3e-checkbox>
+      <span class="event-title-text">${escapeHtml(displayTitle)}</span>
+      <span slot="supporting-text" class="event-subtitle-text">${escapeHtml(subtitleParts.join(' · '))}</span>
+      <div slot="trailing" class="event-actions-group">
+        <m3e-button type="button" variant="text" size="small" class="edit-btn">Edit</m3e-button>
+        <m3e-button type="button" variant="text" size="small" class="danger-text-btn delete-event-btn">Delete</m3e-button>
+        ${isSeries ? `<m3e-button type="button" variant="tonal" size="small" class="danger-tonal-btn admin-btn-series">Delete All</m3e-button>` : ''}
       </div>
     `;
 
@@ -426,8 +423,10 @@ function renderEventsList(events) {
       seriesBtn.addEventListener('click', () => deleteSeries(ev.title));
     }
     item.querySelector('.event-checkbox').addEventListener('change', updateDeleteSelectedBtn);
-    listEl.appendChild(item);
+    segList.appendChild(item);
   });
+
+  listEl.appendChild(segList);
 
   updateDeleteSelectedBtn();
 }

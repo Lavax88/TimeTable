@@ -154,21 +154,20 @@ function subjectAccent(subjectName) {
 }
 
 function createEventCard(ev) {
-  const card = document.createElement("m3e-card");
-  card.className = "card now event-card";
-  card.setAttribute("variant", "outlined");
+  const item = document.createElement("m3e-list-item");
+  item.className = "card now event-card";
 
   const subAccent = subjectAccent(ev.subject);
   const accent = subAccent || (_ACCENT && _ACCENT.ACT) || ["var(--act)", "var(--act-soft)"];
-  card.style.setProperty("--card-accent", accent[0]);
+  item.style.setProperty("--card-accent", accent[0]);
 
-  card.dataset.eventDate = ev.date;
-  card.dataset.eventType = ev.type;
+  item.dataset.eventDate = ev.date;
+  item.dataset.eventType = ev.type;
 
   if (ev.subject && _SUBJECTS) {
     for (const [k, details] of Object.entries(_SUBJECTS)) {
       if (details.name === ev.subject) {
-        card.dataset.eventSubjectKey = k;
+        item.dataset.eventSubjectKey = k;
         break;
       }
     }
@@ -187,7 +186,7 @@ function createEventCard(ev) {
   };
   const canComplete = ev.type !== "exam";
   const completed = canComplete && isEventCompleted(ev);
-  if (completed) card.classList.add("is-completed");
+  if (completed) item.classList.add("is-completed");
 
   const displayTag = completed ? (completedLabels[ev.type] || tagLabel) : tagLabel;
   const shortLabel = typeShortLabels[ev.type] || ev.type.toUpperCase();
@@ -206,34 +205,31 @@ function createEventCard(ev) {
 
   const completeBtnHtml = canComplete
     ? (completed
-        ? `<m3e-button class="complete-btn completed" variant="tonal" aria-label="Undo completion"><span class="material-symbols-outlined" style="font-size:16px;margin-right:4px;">undo</span>Undo</m3e-button>`
-        : `<m3e-button class="complete-btn" variant="outlined" aria-label="Mark as completed"><span class="material-symbols-outlined" style="font-size:16px;margin-right:4px;">check</span>Done</m3e-button>`)
+        ? `<m3e-button slot="trailing" class="complete-btn completed" variant="tonal" aria-label="Undo completion"><span class="material-symbols-outlined" style="font-size:16px;margin-right:4px;">undo</span>Undo</m3e-button>`
+        : `<m3e-button slot="trailing" class="complete-btn" variant="outlined" aria-label="Mark as completed"><span class="material-symbols-outlined" style="font-size:16px;margin-right:4px;">check</span>Done</m3e-button>`)
     : "";
 
-  card.innerHTML = `
-    <div class="card-main">
-      <div class="card-time event-date-col">
-        <span class="p-num num">${dateStr}</span>
-        <span class="p-time">${shortLabel}</span>
-      </div>
-      <div class="card-body">
-        <div class="card-info">
-          <div class="event-top-row">
-            <span class="now-tag" style="background:${accent[0]}">${displayTag}</span>
-            ${completeBtnHtml}
-          </div>
-          <p class="subj-name">${mainHeading}</p>
-          <div class="progress-wrap">
-            <m3e-linear-progress-indicator class="m3-event-progress" variant="wavy" value="0" max="100"></m3e-linear-progress-indicator>
-            <span class="progress-remaining num"></span>
-          </div>
-        </div>
+  item.innerHTML = `
+    <div slot="leading" class="seg-leading">
+      <span class="seg-accent" style="background:${accent[0]}"></span>
+      <div class="seg-time num">
+        <span>${dateStr}</span>
+        <span>${shortLabel}</span>
       </div>
     </div>
+    <span slot="overline" class="now-tag" style="background:${accent[0]}">${displayTag}</span>
+    <span class="subj-name">${mainHeading}</span>
+    <div slot="supporting-text">
+      <div class="progress-wrap">
+        <m3e-linear-progress-indicator class="m3-event-progress" variant="wavy" value="0" max="100"></m3e-linear-progress-indicator>
+        <span class="progress-remaining num"></span>
+      </div>
+    </div>
+    ${completeBtnHtml}
   `;
 
   if (canComplete) {
-    const btn = card.querySelector(".complete-btn");
+    const btn = item.querySelector(".complete-btn");
     if (btn) {
       btn.addEventListener("click", function(e) {
         e.stopPropagation();
@@ -241,7 +237,7 @@ function createEventCard(ev) {
       });
     }
   }
-  return card;
+  return item;
 }
 
 function isEventExpired(ev) {
@@ -393,7 +389,11 @@ function renderEvents() {
         : "No upcoming tasks in this category.";
       container.innerHTML = `<div class="free-note">${emptyMsg}</div>`;
     } else {
-      filtered.forEach(ev => container.appendChild(createEventCard(ev)));
+      const segList = document.createElement("m3e-list");
+      segList.setAttribute("variant", "segmented");
+      segList.className = "day-segmented-list tasks-segmented-list";
+      filtered.forEach(ev => segList.appendChild(createEventCard(ev)));
+      container.appendChild(segList);
     }
   }
 }
@@ -690,23 +690,21 @@ async function initTimetableApp() {
     const legendEl = document.getElementById("legend");
     if (legendEl) {
       legendEl.innerHTML = "";
+      const segList = document.createElement("m3e-list");
+      segList.setAttribute("variant", "segmented");
+      segList.className = "day-segmented-list subjects-segmented-list";
       data.LEGEND.forEach(([key, name, sub]) => {
         const accent = _ACCENT[key];
-        const item = document.createElement("m3e-card");
+        const item = document.createElement("m3e-list-item");
         item.className = "legend-item";
-        item.setAttribute("variant", "outlined");
-        item.style.setProperty("--card-accent", accent[0]);
         item.innerHTML = `
-          <div class="legend-item-inner">
-            <span class="legend-swatch" style="background:${accent[0]}"></span>
-            <div class="legend-text">
-              <b>${name}</b>
-              <span>${sub}</span>
-            </div>
-          </div>
+          <span slot="leading" class="seg-accent" style="background:${accent[0]}"></span>
+          <span class="subj-name">${name}</span>
+          <span slot="supporting-text">${sub}</span>
         `;
-        legendEl.appendChild(item);
+        segList.appendChild(item);
       });
+      legendEl.appendChild(segList);
     }
 
     selectDay(DAYS.includes(nowDayName) ? nowDayName : "Monday", false);
@@ -1267,7 +1265,11 @@ function checkExamMode() {
     if (examEvents.length === 0) {
       content.innerHTML = `<div class="free-note">No upcoming exams scheduled.</div>`;
     } else {
-      examEvents.forEach(ev => content.appendChild(createEventCard(ev)));
+      const segList = document.createElement("m3e-list");
+      segList.setAttribute("variant", "segmented");
+      segList.className = "day-segmented-list exam-segmented-list";
+      examEvents.forEach(ev => segList.appendChild(createEventCard(ev)));
+      content.appendChild(segList);
     }
   } else {
     banner.style.display = "none";
