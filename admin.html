@@ -221,10 +221,23 @@
             <p id="examModeStatus" class="exam-mode-status-text"></p>
           </div>
         </m3e-card>
+
+        <!-- DEV-ONLY: Viewport UI Switcher -->
+        <m3e-card id="devAdminPanel" class="admin-section-card dev-panel" variant="outlined" style="display: none;">
+          <div class="admin-card-body">
+            <div class="dev-label">Dev: Viewport UI</div>
+            <m3e-button-group class="dev-btn-group" id="devViewportGroup" variant="connected" aria-label="Viewport UI">
+              <m3e-button variant="tonal" toggle selected data-viewport="auto">Auto (Default)</m3e-button>
+              <m3e-button variant="tonal" toggle data-viewport="mobile">Mobile UI</m3e-button>
+              <m3e-button variant="tonal" toggle data-viewport="desktop">Desktop UI</m3e-button>
+            </m3e-button-group>
+          </div>
+        </m3e-card>
       </main>
     </div>
   </m3e-theme>
 
+  <script src="js/client-store.js?v=39"></script>
   <script src="js/admin.js?v=37"></script>
 </body>
 </html>

@@ -293,12 +293,61 @@ m3e-list.admin-segmented-list {
   color: var(--md-sys-color-on-surface-variant, var(--color-muted));
 }
 
+.event-supporting-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  margin-top: 2px;
+}
+
 .event-actions-group {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 6px;
   flex-wrap: wrap;
-  flex-shrink: 0;
+}
+
+.dev-label {
+  font-size: var(--text-xs, 0.75rem);
+  font-weight: 600;
+  color: var(--md-sys-color-on-surface-variant, var(--color-muted));
+}
+
+.dev-btn-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs, 8px);
+  max-width: 100%;
+}
+
+body.dev-mobile-ui .admin-main {
+  max-width: 440px;
+  padding: var(--space-md, 16px) var(--space-sm, 12px) var(--space-2xl, 48px);
+  border-left: 1px solid var(--md-sys-color-outline-variant, var(--color-rule));
+  border-right: 1px solid var(--md-sys-color-outline-variant, var(--color-rule));
+}
+
+body.dev-mobile-ui .admin-card-body {
+  padding: var(--space-md, 16px);
+}
+
+body.dev-mobile-ui #unlockBtn {
+  width: 100%;
+}
+
+body.dev-mobile-ui .event-row,
+body.dev-mobile-ui .series-row {
+  grid-template-columns: 1fr;
+}
+
+@media (max-width: 600px) {
+  body:not(.dev-desktop-ui) .dev-btn-group m3e-button {
+    --m3e-button-small-leading-space: 10px;
+    --m3e-button-small-trailing-space: 10px;
+    --m3e-button-small-container-height: 44px;
+    --m3e-button-container-height: 44px;
+  }
 }
 
 .danger-text-btn {

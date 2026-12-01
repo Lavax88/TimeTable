@@ -408,11 +408,13 @@ function renderEventsList(events) {
     item.innerHTML = `
       <m3e-checkbox slot="leading" class="event-checkbox" data-index="${idx}" aria-label="Select event ${escapeHtml(displayTitle)}"></m3e-checkbox>
       <span class="event-title-text">${escapeHtml(displayTitle)}</span>
-      <span slot="supporting-text" class="event-subtitle-text">${escapeHtml(subtitleParts.join(' · '))}</span>
-      <div slot="trailing" class="event-actions-group">
-        <m3e-button type="button" variant="text" size="small" class="edit-btn">Edit</m3e-button>
-        <m3e-button type="button" variant="text" size="small" class="danger-text-btn delete-event-btn">Delete</m3e-button>
-        ${isSeries ? `<m3e-button type="button" variant="tonal" size="small" class="danger-tonal-btn admin-btn-series">Delete All</m3e-button>` : ''}
+      <div slot="supporting-text" class="event-supporting-wrap">
+        <span class="event-subtitle-text">${escapeHtml(subtitleParts.join(' · '))}</span>
+        <div class="event-actions-group">
+          <m3e-button type="button" variant="text" size="small" class="edit-btn">Edit</m3e-button>
+          <m3e-button type="button" variant="text" size="small" class="danger-text-btn delete-event-btn">Delete</m3e-button>
+          ${isSeries ? `<m3e-button type="button" variant="tonal" size="small" class="danger-tonal-btn admin-btn-series">Delete All</m3e-button>` : ''}
+        </div>
       </div>
     `;
 
@@ -796,3 +798,41 @@ function initExamModeToggle() {
 }
 
 initExamModeToggle();
+
+/* ---------- Dev Viewport Switcher (DEV-ONLY) ---------- */
+(function initAdminDevViewport() {
+  const isDev = location.search.includes('dev=1')
+    || location.hostname === 'localhost'
+    || location.hostname === '127.0.0.1';
+  const panel = document.getElementById('devAdminPanel');
+  if (!isDev || !panel) return;
+  panel.style.display = '';
+
+  const viewportBtns = panel.querySelectorAll('#devViewportGroup m3e-button[data-viewport]');
+  const saved = (typeof ClientStore !== 'undefined' && ClientStore.getDevViewport()) || 'auto';
+
+  function setViewport(mode) {
+    document.body.classList.remove('dev-mobile-ui', 'dev-desktop-ui');
+    if (mode === 'mobile') document.body.classList.add('dev-mobile-ui');
+    else if (mode === 'desktop') document.body.classList.add('dev-desktop-ui');
+
+    viewportBtns.forEach((btn) => {
+      const isSelected = btn.dataset.viewport === mode;
+      btn.classList.toggle('active', isSelected);
+      btn.selected = isSelected;
+      btn.setAttribute('aria-checked', String(isSelected));
+    });
+  }
+
+  setViewport(saved);
+
+  viewportBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const mode = btn.dataset.viewport;
+      if (typeof ClientStore !== 'undefined') {
+        ClientStore.setDevViewport(mode === 'auto' ? '' : mode);
+      }
+      setViewport(mode);
+    });
+  });
+})();
