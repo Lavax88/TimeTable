@@ -362,19 +362,33 @@ m3e-button.tab {
 m3e-list.day-segmented-list {
   display: block;
   width: 100%;
-}
-
-m3e-list-item.card {
-  box-shadow: inset 4px 0 0 var(--card-accent, var(--md-sys-color-primary));
+  --m3e-segmented-list-segment-gap: 4px;
+  --m3e-segmented-list-container-shape: 20px;
+  --m3e-segmented-list-item-container-shape: 6px;
+  --m3e-segmented-list-item-container-color: var(--md-sys-color-surface-container);
 }
 
 m3e-list-item.card.break {
-  box-shadow: inset 4px 0 0 var(--md-sys-color-outline-variant);
-  opacity: 0.9;
+  --m3e-segmented-list-item-container-color: var(--md-sys-color-surface-container-low);
+  opacity: 0.92;
 }
 
 m3e-list-item.card.now {
+  --m3e-segmented-list-item-container-color: var(--md-sys-color-surface-container-highest);
   --m3e-list-item-container-color: var(--md-sys-color-surface-container-highest);
+}
+
+.seg-leading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.seg-accent {
+  width: 4px;
+  height: 32px;
+  border-radius: 999px;
+  flex-shrink: 0;
 }
 
 .seg-time {

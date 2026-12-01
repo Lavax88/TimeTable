@@ -1,4 +1,4 @@
-const CACHE_NAME = 'timetable-cache-v42';
+const CACHE_NAME = 'timetable-cache-v43';
 
 const urlsToCache = [
   './',

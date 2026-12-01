@@ -527,9 +527,12 @@ async function initTimetableApp() {
           item.dataset.startMin = minutesOf(start);
           item.dataset.endMin = minutesOf(end);
           item.innerHTML = `
-            <div slot="leading" class="seg-time num">
-              <span>${fmt(start)}</span>
-              <span>${fmt(end)}</span>
+            <div slot="leading" class="seg-leading">
+              <span class="seg-accent" style="background:var(--md-sys-color-outline-variant)"></span>
+              <div class="seg-time num">
+                <span>${fmt(start)}</span>
+                <span>${fmt(end)}</span>
+              </div>
             </div>
             ${isBreakNow ? `<span slot="overline" class="now-tag break-now-tag">Ongoing break</span>` : ""}
             <span class="subj-name">Break</span>
@@ -564,9 +567,12 @@ async function initTimetableApp() {
         item.dataset.dividerCount = dividerCount;
 
         item.innerHTML = `
-          <div slot="leading" class="seg-time num">
-            <span>${fmt(start)}</span>
-            <span>${fmt(end)}</span>
+          <div slot="leading" class="seg-leading">
+            <span class="seg-accent" style="background:${accent[0]}"></span>
+            <div class="seg-time num">
+              <span>${fmt(start)}</span>
+              <span>${fmt(end)}</span>
+            </div>
           </div>
           ${isNow ? `<span slot="overline" class="now-tag">Ongoing lecture</span>` : ""}
           <span class="subj-name">${subj.name}${extraNote ? ` <span class="subj-note">(${extraNote})</span>` : ""}</span>
