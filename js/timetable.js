@@ -1240,7 +1240,7 @@ function checkExamMode() {
       const segList = document.createElement("m3e-list");
       segList.setAttribute("variant", "segmented");
       segList.className = "day-segmented-list exam-segmented-list";
-      examEvents.forEach(ev => segList.appendChild(createEventCard(ev)));
+      segList.appendChild(createEventCard(examEvents[0]));
       content.appendChild(segList);
     }
   } else {
