@@ -25,9 +25,27 @@ body {
   color: var(--md-sys-color-on-surface);
 }
 
-:focus-visible {
+a:focus-visible,
+button:focus-visible,
+[tabindex]:focus-visible {
   outline: 2px solid var(--md-sys-color-primary);
   outline-offset: 2px;
+}
+
+/* M3E components and form-field controls render their own focus rings/borders */
+m3e-form-field :focus,
+m3e-form-field :focus-visible,
+m3e-button:focus-visible,
+m3e-icon-button:focus-visible,
+m3e-select:focus-visible,
+m3e-filter-chip:focus-visible,
+m3e-input-chip:focus-visible,
+m3e-switch:focus-visible,
+m3e-checkbox:focus-visible,
+m3e-nav-item:focus-visible,
+m3e-date-input:focus-visible,
+m3e-list-item:focus-visible {
+  outline: none;
 }
 
 a {
