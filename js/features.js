@@ -62,53 +62,81 @@
     return document.getElementById('installBanner');
   }
 
-  function showChromeBanner() {
+  function openDialog(banner) {
+    if (!banner) return;
+    if (typeof banner.show === 'function') {
+      banner.show();
+    } else {
+      banner.open = true;
+      banner.setAttribute('open', '');
+    }
+  }
+
+  function closeDialog(banner) {
+    if (!banner) return;
+    if (typeof banner.hide === 'function') {
+      banner.hide();
+    } else if (typeof banner.close === 'function') {
+      banner.close();
+    } else {
+      banner.open = false;
+      banner.removeAttribute('open');
+    }
+  }
+
+  function setInstallMode(mode) {
     var banner = getBanner();
     if (!banner) return;
-    banner.querySelector('.install-chrome').style.display = '';
-    banner.querySelector('.install-ios').style.display = 'none';
-    banner.querySelector('.install-unsupported').style.display = 'none';
-    requestAnimationFrame(function () {
-      banner.classList.add('visible');
+
+    var header = document.getElementById('installDialogHeader');
+    var titles = {
+      chrome: 'Install Timetable',
+      ios: 'Install on iPhone',
+      unsupported: 'Install not available'
+    };
+    if (header && titles[mode]) {
+      header.textContent = titles[mode];
+    }
+
+    ['chrome', 'ios', 'unsupported'].forEach(function (key) {
+      var body = banner.querySelector('.install-' + key);
+      var actions = banner.querySelector('.install-' + key + '-actions');
+      var display = key === mode ? '' : 'none';
+      if (body) body.style.display = display;
+      if (actions) actions.style.display = display;
     });
+
+    openDialog(banner);
+  }
+
+  function showChromeBanner() {
+    setInstallMode('chrome');
   }
 
   function showIOSBanner() {
-    var banner = getBanner();
-    if (!banner) return;
-    banner.querySelector('.install-chrome').style.display = 'none';
-    banner.querySelector('.install-ios').style.display = '';
-    banner.querySelector('.install-unsupported').style.display = 'none';
-    requestAnimationFrame(function () {
-      banner.classList.add('visible');
-    });
+    setInstallMode('ios');
   }
 
   function showUnsupportedBanner() {
-    var banner = getBanner();
-    if (!banner) return;
-    banner.querySelector('.install-chrome').style.display = 'none';
-    banner.querySelector('.install-ios').style.display = 'none';
-    banner.querySelector('.install-unsupported').style.display = '';
-    requestAnimationFrame(function () {
-      banner.classList.add('visible');
-    });
+    setInstallMode('unsupported');
   }
 
   function hideBanner() {
-    var banner = getBanner();
-    if (!banner) return;
-    banner.classList.remove('visible');
+    closeDialog(getBanner());
+  }
+
+  function recordDismiss() {
+    var meta = getInstallMeta();
+    meta.dismissCount = (meta.dismissCount || 0) + 1;
+    meta.lastDismissed = Date.now();
+    setInstallMeta(meta);
   }
 
   function dismissBanner() {
     hideBanner();
     /* Don't nullify deferredPrompt here: beforeinstallprompt fires only once
        per page load, so the event must survive dismiss/reopen cycles. */
-    var meta = getInstallMeta();
-    meta.dismissCount = (meta.dismissCount || 0) + 1;
-    meta.lastDismissed = Date.now();
-    setInstallMeta(meta);
+    recordDismiss();
   }
 
   /* ---------- Capture beforeinstallprompt early (just store, don't touch DOM) ---------- */
@@ -153,7 +181,11 @@
       });
     }
 
-    ['closeBtn', 'dismissBtn', 'dismissIOSBtn', 'dismissUnsupportedBtn'].forEach(function (id) {
+    banner.addEventListener('cancel', function () {
+      recordDismiss();
+    });
+
+    ['dismissBtn', 'dismissIOSBtn', 'dismissUnsupportedBtn'].forEach(function (id) {
       var el = document.getElementById(id);
       if (el) {
         el.addEventListener('click', function () {

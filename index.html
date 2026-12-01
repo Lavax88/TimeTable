@@ -136,7 +136,7 @@
           </m3e-card>
 
           <!-- Day Switcher Tabs & Swipeable Panels -->
-          <nav class="tabs" id="tabs" aria-label="Day selector"></nav>
+          <m3e-button-group class="tabs" id="tabs" variant="connected" aria-label="Day selector"></m3e-button-group>
           <div id="panels"></div>
         </section>
 
@@ -146,12 +146,12 @@
             <h2 class="m3-section-title">Tasks &amp; Deadlines</h2>
             <p class="m3-section-sub">Tests, assignments, and reminders for S3 CSE</p>
           </div>
-          <div id="taskFilterChips" class="task-filter-chips" role="group" aria-label="Filter tasks">
-            <button type="button" class="filter-chip active" data-filter="all">All</button>
-            <button type="button" class="filter-chip" data-filter="tests">Tests</button>
-            <button type="button" class="filter-chip" data-filter="deadlines">Deadlines</button>
-            <button type="button" class="filter-chip" data-filter="done">Done</button>
-          </div>
+          <m3e-filter-chip-set id="taskFilterChips" class="task-filter-chips" aria-label="Filter tasks">
+            <m3e-filter-chip data-filter="all" value="all" selected>All</m3e-filter-chip>
+            <m3e-filter-chip data-filter="tests" value="tests">Tests</m3e-filter-chip>
+            <m3e-filter-chip data-filter="deadlines" value="deadlines">Deadlines</m3e-filter-chip>
+            <m3e-filter-chip data-filter="done" value="done">Done</m3e-filter-chip>
+          </m3e-filter-chip-set>
           <div id="upcomingTasks" class="tasks-list"></div>
         </section>
 
@@ -181,89 +181,37 @@
         <m3e-card id="devPanel" class="dev-panel" variant="outlined" style="display:none;">
           <div class="dev-section">
             <div class="dev-label">Dev: Viewport UI</div>
-            <div class="dev-btn-group" id="devViewportGroup">
-              <button type="button" class="dev-toggle-btn active" data-viewport="auto">Auto (Default)</button>
-              <button type="button" class="dev-toggle-btn" data-viewport="mobile">Mobile UI</button>
-              <button type="button" class="dev-toggle-btn" data-viewport="desktop">Desktop UI</button>
-            </div>
+            <m3e-button-group class="dev-btn-group" id="devViewportGroup" variant="connected" aria-label="Viewport UI">
+              <m3e-button variant="tonal" toggle selected data-viewport="auto">Auto (Default)</m3e-button>
+              <m3e-button variant="tonal" toggle data-viewport="mobile">Mobile UI</m3e-button>
+              <m3e-button variant="tonal" toggle data-viewport="desktop">Desktop UI</m3e-button>
+            </m3e-button-group>
           </div>
 
           <div class="dev-section">
             <div class="dev-label">Dev: Override date &amp; time</div>
             <div class="dev-controls-row">
-              <!-- Themed Date Picker -->
-              <div class="dev-picker-wrapper" id="devDatePickerWrapper">
-                <div class="dev-picker-input-box">
-                  <input type="text" id="devDateInput" class="dev-input dev-picker-input" placeholder="YYYY-MM-DD" readonly autocomplete="off">
-                  <button type="button" class="dev-picker-btn" id="devDateBtn" title="Select date" aria-label="Select date">
-                    <span class="material-symbols-outlined" style="font-size:18px;">calendar_month</span>
-                  </button>
-                </div>
-                <div class="dev-popup dev-calendar-popup" id="devCalendarPopup" style="display:none;" role="dialog" aria-label="Calendar">
-                  <div class="dev-popup-header">
-                    <button type="button" class="dev-popup-nav-btn" id="devCalPrev" aria-label="Previous month">
-                      <span class="material-symbols-outlined" style="font-size:18px;">chevron_left</span>
-                    </button>
-                    <span class="dev-popup-title" id="devCalTitle">September 2026</span>
-                    <button type="button" class="dev-popup-nav-btn" id="devCalNext" aria-label="Next month">
-                      <span class="material-symbols-outlined" style="font-size:18px;">chevron_right</span>
-                    </button>
-                  </div>
-                  <div class="dev-cal-weekdays">
-                    <span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span><span>Su</span>
-                  </div>
-                  <div class="dev-cal-grid" id="devCalGrid"></div>
-                  <div class="dev-popup-footer">
-                    <button type="button" class="dev-popup-action-btn" id="devCalTodayBtn">Today</button>
-                    <button type="button" class="dev-popup-action-btn secondary" id="devCalCloseBtn">Close</button>
-                  </div>
-                </div>
-              </div>
+              <m3e-form-field variant="outlined" class="dev-picker-field">
+                <label slot="label" for="devDateInput">Date</label>
+                <input type="text" id="devDateInput" placeholder="YYYY-MM-DD" readonly autocomplete="off">
+                <m3e-icon-button slot="suffix" aria-label="Select date">
+                  <span class="material-symbols-outlined" aria-hidden="true">calendar_month</span>
+                  <m3e-datepicker-toggle for="devDatePicker"></m3e-datepicker-toggle>
+                </m3e-icon-button>
+              </m3e-form-field>
+              <m3e-datepicker id="devDatePicker" variant="auto"></m3e-datepicker>
 
-              <!-- Themed Time Picker -->
-              <div class="dev-picker-wrapper" id="devTimePickerWrapper">
-                <div class="dev-picker-input-box">
-                  <input type="text" id="devTimeInput" class="dev-input dev-picker-input" placeholder="HH:MM" readonly autocomplete="off">
-                  <button type="button" class="dev-picker-btn" id="devTimeBtn" title="Select time" aria-label="Select time">
-                    <span class="material-symbols-outlined" style="font-size:18px;">schedule</span>
-                  </button>
-                </div>
-                <div class="dev-popup dev-time-popup" id="devTimePopup" style="display:none;" role="dialog" aria-label="Time picker">
-                  <div class="dev-popup-header">
-                    <span class="dev-popup-title">Select Time</span>
-                  </div>
-                  <div class="dev-time-section-label">Class Periods</div>
-                  <div class="dev-time-presets" id="devTimePresets">
-                    <button type="button" class="dev-time-preset-btn" data-time="08:30">08:30</button>
-                    <button type="button" class="dev-time-preset-btn" data-time="09:25">09:25</button>
-                    <button type="button" class="dev-time-preset-btn" data-time="10:35">10:35</button>
-                    <button type="button" class="dev-time-preset-btn" data-time="11:30">11:30</button>
-                    <button type="button" class="dev-time-preset-btn" data-time="12:25">12:25</button>
-                    <button type="button" class="dev-time-preset-btn" data-time="13:15">13:15</button>
-                    <button type="button" class="dev-time-preset-btn" data-time="14:10">14:10</button>
-                    <button type="button" class="dev-time-preset-btn" data-time="15:05">15:05</button>
-                  </div>
-                  <div class="dev-time-section-label">Custom Hour &amp; Min</div>
-                  <div class="dev-time-custom-row">
-                    <div class="dev-time-col">
-                      <label for="devTimeHourSelect" class="dev-time-sublabel">Hour</label>
-                      <select id="devTimeHourSelect" class="dev-time-select"></select>
-                    </div>
-                    <div class="dev-time-colon">:</div>
-                    <div class="dev-time-col">
-                      <label for="devTimeMinSelect" class="dev-time-sublabel">Min</label>
-                      <select id="devTimeMinSelect" class="dev-time-select"></select>
-                    </div>
-                    <button type="button" class="dev-popup-action-btn" id="devTimeApplyBtn" style="align-self:flex-end;">Apply</button>
-                  </div>
-                  <div class="dev-popup-footer">
-                    <button type="button" class="dev-popup-action-btn" id="devTimeNowBtn">Now</button>
-                    <button type="button" class="dev-popup-action-btn secondary" id="devTimeCloseBtn">Close</button>
-                  </div>
-                </div>
-              </div>
+              <m3e-form-field variant="outlined" class="dev-picker-field">
+                <label slot="label" for="devTimeInput">Time</label>
+                <input type="text" id="devTimeInput" placeholder="HH:MM" readonly autocomplete="off">
+                <m3e-icon-button slot="suffix" aria-label="Select time">
+                  <span class="material-symbols-outlined" aria-hidden="true">schedule</span>
+                  <m3e-timepicker-toggle for="devTimePicker"></m3e-timepicker-toggle>
+                </m3e-icon-button>
+              </m3e-form-field>
+              <m3e-timepicker id="devTimePicker" variant="auto" format="24"></m3e-timepicker>
 
-              <button type="button" id="devDateReset" class="dev-btn">Reset</button>
+              <m3e-button id="devDateReset" variant="outlined">Reset</m3e-button>
             </div>
             <div class="dev-hint" id="devDateLabel"></div>
           </div>
@@ -293,52 +241,57 @@
   </div>
 
   <!-- Install popup -->
-  <div id="installBanner" class="install-banner" role="alert" aria-live="polite">
-    <div class="install-backdrop"></div>
-    <m3e-card class="install-card" variant="elevated">
-      <m3e-icon-button class="install-close" id="closeBtn" aria-label="Close install prompt">
-        <span class="material-symbols-outlined">close</span>
-      </m3e-icon-button>
+  <m3e-dialog id="installBanner" class="install-dialog" dismissible>
+    <span slot="header" id="installDialogHeader">Install Timetable</span>
 
-      <div class="install-chrome">
+    <div class="install-chrome">
+      <div class="install-dialog-body">
         <div class="install-icon">
           <span class="material-symbols-outlined" aria-hidden="true">install_mobile</span>
         </div>
         <div class="install-text">
-          <strong>Install Timetable</strong>
           <span>Add to your home screen for quick offline access</span>
         </div>
-        <div class="install-actions">
-          <m3e-button class="install-btn" id="installBtn" variant="filled">Install App</m3e-button>
-          <m3e-button class="install-link" id="dismissBtn" variant="text">Maybe later</m3e-button>
-        </div>
       </div>
+    </div>
 
-      <div class="install-ios" style="display:none;">
+    <div class="install-ios" style="display:none;">
+      <div class="install-dialog-body">
         <div class="install-icon">
           <span class="material-symbols-outlined" aria-hidden="true">ios_share</span>
         </div>
         <div class="install-text">
-          <strong>Install on iPhone</strong>
           <span class="install-hint">
             Tap the Share icon &rarr; scroll down &rarr; “Add to Home Screen”
           </span>
         </div>
-        <m3e-button class="install-btn install-btn-secondary" id="dismissIOSBtn" variant="tonal">Got it</m3e-button>
       </div>
+    </div>
 
-      <div class="install-unsupported" style="display:none;">
+    <div class="install-unsupported" style="display:none;">
+      <div class="install-dialog-body">
         <div class="install-icon">
           <span class="material-symbols-outlined" aria-hidden="true">info</span>
         </div>
         <div class="install-text">
-          <strong>Install not available</strong>
           <span>Open this site in Chrome or Edge to install the timetable as an app</span>
         </div>
-        <m3e-button class="install-btn install-btn-secondary" id="dismissUnsupportedBtn" variant="tonal">Got it</m3e-button>
       </div>
-    </m3e-card>
-  </div>
+    </div>
+
+    <div slot="actions" class="install-actions">
+      <div class="install-chrome-actions">
+        <m3e-button class="install-link" id="dismissBtn" variant="text">Maybe later</m3e-button>
+        <m3e-button class="install-btn" id="installBtn" variant="filled">Install App</m3e-button>
+      </div>
+      <div class="install-ios-actions" style="display:none;">
+        <m3e-button class="install-btn" id="dismissIOSBtn" variant="tonal">Got it</m3e-button>
+      </div>
+      <div class="install-unsupported-actions" style="display:none;">
+        <m3e-button class="install-btn" id="dismissUnsupportedBtn" variant="tonal">Got it</m3e-button>
+      </div>
+    </div>
+  </m3e-dialog>
 </m3e-theme>
 
 <script src="js/client-store.js?v=37"></script>

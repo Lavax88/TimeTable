@@ -69,7 +69,10 @@
             <div id="lockScreen">
               <p class="admin-help-text">Enter your admin password to manage events.</p>
               <div class="lock-form-row">
-                <input type="password" id="password" placeholder="Admin Password" required class="input-field" autocomplete="current-password">
+                <m3e-form-field variant="outlined" class="lock-password-field" hide-subscript="always">
+                  <label slot="label" for="password">Admin Password</label>
+                  <input type="password" id="password" required autocomplete="current-password">
+                </m3e-form-field>
                 <m3e-button id="unlockBtn" variant="filled">Enter dashboard</m3e-button>
               </div>
             </div>
@@ -78,18 +81,37 @@
               <p class="admin-help-text">Single events (test, deadline, general, reminder)</p>
               <div id="eventRows">
                 <div class="event-row">
-                  <select class="input-field event-type" aria-label="Event type">
-                    <option value="test">Test</option>
-                    <option value="deadline">Deadline</option>
-                    <option value="general">General</option>
-                    <option value="reminder">Reminder</option>
-                  </select>
-                  <select class="input-field event-subject" aria-label="Event subject">
-                    <option value="" disabled selected>Loading subjects…</option>
-                    <option value="">(No subject)</option>
-                  </select>
-                  <input type="text" class="input-field event-title" placeholder="Event Title" required>
-                  <input type="date" class="input-field event-date" required aria-label="Event date">
+                  <m3e-form-field variant="outlined" class="event-type-field" hide-subscript="always">
+                    <label slot="label" for="event-type-1">Type</label>
+                    <m3e-select id="event-type-1" class="event-type" value="test">
+                      <m3e-option value="test" selected>Test</m3e-option>
+                      <m3e-option value="deadline">Deadline</m3e-option>
+                      <m3e-option value="general">General</m3e-option>
+                      <m3e-option value="reminder">Reminder</m3e-option>
+                    </m3e-select>
+                  </m3e-form-field>
+                  <m3e-form-field variant="outlined" class="event-subject-field" hide-subscript="always">
+                    <label slot="label" for="event-subject-1">Subject</label>
+                    <m3e-select id="event-subject-1" class="event-subject">
+                      <m3e-option value="" disabled>Loading subjects…</m3e-option>
+                      <m3e-option value="">(No subject)</m3e-option>
+                    </m3e-select>
+                  </m3e-form-field>
+                  <m3e-form-field variant="outlined" class="event-title-field" hide-subscript="always">
+                    <label slot="label" for="event-title-1">Event Title</label>
+                    <input type="text" id="event-title-1" class="event-title" required>
+                  </m3e-form-field>
+                  <div class="date-field-group">
+                    <m3e-form-field variant="outlined" class="event-date-field" hide-subscript="always">
+                      <label slot="label" for="event-date-1">Date</label>
+                      <input type="text" id="event-date-1" class="event-date" readonly required>
+                      <m3e-icon-button slot="suffix" type="button" aria-label="Open calendar">
+                        <m3e-icon name="calendar_today"></m3e-icon>
+                        <m3e-datepicker-toggle for="event-picker-1"></m3e-datepicker-toggle>
+                      </m3e-icon-button>
+                    </m3e-form-field>
+                    <m3e-datepicker id="event-picker-1" class="event-datepicker" variant="auto" clearable></m3e-datepicker>
+                  </div>
                   <m3e-icon-button type="button" class="event-remove-btn" style="display:none;" aria-label="Remove event">
                     <span class="material-symbols-outlined" aria-hidden="true">close</span>
                   </m3e-icon-button>
@@ -103,13 +125,29 @@
               <m3e-divider class="admin-divider"></m3e-divider>
 
               <p class="admin-help-text">Exam series (one title, multiple dates)</p>
-              <input type="text" id="seriesGlobalName" class="input-field" placeholder="Series title (optional, defaults to subject name)">
+              <m3e-form-field variant="outlined" class="series-global-name-field" hide-subscript="always">
+                <label slot="label" for="seriesGlobalName">Series title (optional, defaults to subject name)</label>
+                <input type="text" id="seriesGlobalName">
+              </m3e-form-field>
               <div id="seriesRows">
                 <div class="series-row">
-                  <select class="input-field series-subject" required aria-label="Series subject">
-                    <option value="" disabled selected>Subject</option>
-                  </select>
-                  <input type="date" class="input-field series-date" required aria-label="Series date">
+                  <m3e-form-field variant="outlined" class="series-subject-field" hide-subscript="always">
+                    <label slot="label" for="series-subject-1">Subject</label>
+                    <m3e-select id="series-subject-1" class="series-subject" required>
+                      <m3e-option value="" disabled>Loading subjects…</m3e-option>
+                    </m3e-select>
+                  </m3e-form-field>
+                  <div class="date-field-group">
+                    <m3e-form-field variant="outlined" class="series-date-field" hide-subscript="always">
+                      <label slot="label" for="series-date-1">Date</label>
+                      <input type="text" id="series-date-1" class="series-date" readonly required>
+                      <m3e-icon-button slot="suffix" type="button" aria-label="Open calendar">
+                        <m3e-icon name="calendar_today"></m3e-icon>
+                        <m3e-datepicker-toggle for="series-picker-1"></m3e-datepicker-toggle>
+                      </m3e-icon-button>
+                    </m3e-form-field>
+                    <m3e-datepicker id="series-picker-1" class="series-datepicker" variant="auto" clearable></m3e-datepicker>
+                  </div>
                   <m3e-icon-button type="button" class="series-remove-btn" style="display:none;" aria-label="Remove series date">
                     <span class="material-symbols-outlined" aria-hidden="true">close</span>
                   </m3e-icon-button>
@@ -150,7 +188,17 @@
             <h2 class="admin-heading">Holidays</h2>
             <p class="admin-help-text">On these dates the schedule is paused.</p>
             <div id="holidayForm" class="holiday-form-row">
-              <input type="date" id="holidayDate" class="input-field" aria-label="Holiday date">
+              <div class="date-field-group">
+                <m3e-form-field variant="outlined" class="holiday-date-field" hide-subscript="always">
+                  <label slot="label" for="holidayDate">Holiday date</label>
+                  <input type="text" id="holidayDate" readonly>
+                  <m3e-icon-button slot="suffix" type="button" aria-label="Open calendar">
+                    <m3e-icon name="calendar_today"></m3e-icon>
+                    <m3e-datepicker-toggle for="holidayPicker"></m3e-datepicker-toggle>
+                  </m3e-icon-button>
+                </m3e-form-field>
+                <m3e-datepicker id="holidayPicker" variant="auto" clearable></m3e-datepicker>
+              </div>
               <m3e-button id="addHolidayBtn" variant="tonal">Add Holiday</m3e-button>
             </div>
             <div id="holidaysList">
@@ -175,7 +223,6 @@
     </div>
   </m3e-theme>
 
-  <script src="js/date-picker.js?v=37"></script>
   <script src="js/admin.js?v=37"></script>
 </body>
 </html>

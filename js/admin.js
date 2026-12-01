@@ -77,18 +77,76 @@ pwdInput.addEventListener('keydown', (e) => {
   }
 });
 
-function populateSubjectSelect(sel, placeholder) {
-  sel.innerHTML = `<option value="" disabled selected>${placeholder}</option>`;
-  sel.innerHTML += `<option value="">(No subject)</option>`;
+const TYPE_LABELS = {
+  exam: 'Exam',
+  test: 'Test',
+  deadline: 'Deadline',
+  general: 'General',
+  reminder: 'Reminder'
+};
+
+let rowIdCounter = 1;
+
+function formatPickerDate(d) {
+  if (!(d instanceof Date) || Number.isNaN(d.getTime())) return '';
+  const yyyy = d.getFullYear();
+  const mm = String(d.getMonth() + 1).padStart(2, '0');
+  const dd = String(d.getDate()).padStart(2, '0');
+  return `${yyyy}-${mm}-${dd}`;
+}
+
+function notifyFieldState(control) {
+  const field = control && control.closest ? control.closest('m3e-form-field') : null;
+  if (field && typeof field.notifyControlStateChange === 'function') {
+    field.notifyControlStateChange();
+  }
+}
+
+function setSelectValue(sel, value) {
+  if (!sel) return;
+  const nextVal = value || '';
+  sel.value = nextVal;
+  sel.querySelectorAll('m3e-option').forEach(opt => {
+    const optVal = opt.getAttribute('value') ?? opt.textContent.trim();
+    if (nextVal !== '' && optVal === nextVal) {
+      opt.setAttribute('selected', '');
+    } else {
+      opt.removeAttribute('selected');
+    }
+  });
+  notifyFieldState(sel);
+}
+
+function bindDatePicker(picker, input) {
+  if (!picker || !input || picker.dataset.bound) return;
+  picker.dataset.bound = 'true';
+  picker.addEventListener('change', () => {
+    input.value = formatPickerDate(picker.date);
+    notifyFieldState(input);
+  });
+}
+
+function populateSubjectSelect(sel, includeEmpty = true) {
+  if (!sel) return;
+  sel.innerHTML = '';
+  if (includeEmpty) {
+    const emptyOpt = document.createElement('m3e-option');
+    emptyOpt.setAttribute('value', '');
+    emptyOpt.textContent = '(No subject)';
+    sel.appendChild(emptyOpt);
+  }
   for (const [key, details] of Object.entries(window._subjects || {})) {
     if (key !== "ACT" && key !== "LABCOMBO") {
-      const opt = document.createElement('option');
-      opt.value = details.name;
+      const opt = document.createElement('m3e-option');
+      opt.setAttribute('value', details.name);
       opt.textContent = details.name;
       sel.appendChild(opt);
     }
   }
-  sel.innerHTML += `<option value="General">General / Other</option>`;
+  const genOpt = document.createElement('m3e-option');
+  genOpt.setAttribute('value', 'General');
+  genOpt.textContent = 'General / Other';
+  sel.appendChild(genOpt);
 }
 
 function applyEventsData(eventsData) {
@@ -113,8 +171,8 @@ async function loadData() {
     }
     window._subjects = data.SUBJECTS;
 
-    populateSubjectSelect(document.querySelector('.event-subject'), 'Select a Subject');
-    document.querySelectorAll('.series-subject').forEach(sel => populateSubjectSelect(sel, 'Select Subject'));
+    document.querySelectorAll('.event-subject').forEach(sel => populateSubjectSelect(sel, true));
+    document.querySelectorAll('.series-subject').forEach(sel => populateSubjectSelect(sel, false));
 
     applyEventsData(eventsData);
   } catch (err) {
@@ -132,28 +190,41 @@ function getTodayStr() {
 
 function setMinDates() {
   const min = getTodayStr();
-  document.querySelectorAll('.event-date').forEach(el => el.setAttribute('min', min));
-  document.getElementById('holidayDate').setAttribute('min', min);
-  document.querySelectorAll('.series-date').forEach(el => el.setAttribute('min', min));
+  document.querySelectorAll('.event-datepicker, .series-datepicker, #holidayPicker').forEach(picker => {
+    picker.setAttribute('min-date', min);
+  });
+}
+
+function initInitialDatePickers() {
+  document.querySelectorAll('.event-row, .series-row').forEach(row => {
+    const picker = row.querySelector('m3e-datepicker');
+    const input = row.querySelector('.event-date, .series-date');
+    bindDatePicker(picker, input);
+  });
+  bindDatePicker(document.getElementById('holidayPicker'), document.getElementById('holidayDate'));
 }
 
 loadData();
 setMinDates();
-if (typeof ThemedDatePicker !== 'undefined') {
-  ThemedDatePicker.enhanceAll();
-}
+initInitialDatePickers();
 
 function updateRowFields(row) {
-  const type = row.querySelector('.event-type').value;
+  const typeSel = row.querySelector('.event-type');
+  const type = (typeSel && typeSel.value) || 'test';
+  const subjectField = row.querySelector('.event-subject-field');
   const subjectSel = row.querySelector('.event-subject');
   const titleInp = row.querySelector('.event-title');
   const noSubjNeeded = ['general', 'reminder'].includes(type);
-  subjectSel.style.display = noSubjNeeded ? 'none' : '';
+  if (subjectField) {
+    subjectField.style.display = noSubjNeeded ? 'none' : '';
+  }
   if (noSubjNeeded) {
-    subjectSel.value = '';
-    titleInp.value = row.querySelector('.event-type').options[row.querySelector('.event-type').selectedIndex].text;
-  } else if (subjectSel.value && subjectSel.value !== 'General') {
+    setSelectValue(subjectSel, '');
+    titleInp.value = TYPE_LABELS[type] || type;
+    notifyFieldState(titleInp);
+  } else if (subjectSel && subjectSel.value && subjectSel.value !== 'General') {
     titleInp.value = subjectSel.value;
+    notifyFieldState(titleInp);
   }
 }
 
@@ -164,25 +235,55 @@ document.addEventListener('change', function(e) {
   if (e.target.matches('.event-subject')) {
     const row = e.target.closest('.event-row');
     const titleInp = row.querySelector('.event-title');
-    const type = row.querySelector('.event-type').value;
+    const type = (row.querySelector('.event-type').value) || 'test';
     if (e.target.value && e.target.value !== 'General' && !['general', 'reminder'].includes(type)) {
       titleInp.value = e.target.value;
+      notifyFieldState(titleInp);
     }
   }
 });
 
 function addEventRow() {
-  const rows = eventRowsContainer.querySelectorAll('.event-row');
-  const template = rows[0].cloneNode(true);
-  template.querySelector('.event-subject').value = '';
-  template.querySelector('.event-title').value = '';
-  template.querySelector('.event-date').value = '';
-  const rmBtn = template.querySelector('.event-remove-btn');
-  rmBtn.style.display = 'inline-flex';
-  populateSubjectSelect(template.querySelector('.event-subject'), 'Select a Subject');
-  updateRowFields(template);
-  template.querySelector('.event-date').setAttribute('min', getTodayStr());
-  eventRowsContainer.appendChild(template);
+  const id = ++rowIdCounter;
+  const row = document.createElement('div');
+  row.className = 'event-row';
+  row.innerHTML = `
+    <m3e-form-field variant="outlined" class="event-type-field" hide-subscript="always">
+      <label slot="label" for="event-type-${id}">Type</label>
+      <m3e-select id="event-type-${id}" class="event-type" value="test">
+        <m3e-option value="test" selected>Test</m3e-option>
+        <m3e-option value="deadline">Deadline</m3e-option>
+        <m3e-option value="general">General</m3e-option>
+        <m3e-option value="reminder">Reminder</m3e-option>
+      </m3e-select>
+    </m3e-form-field>
+    <m3e-form-field variant="outlined" class="event-subject-field" hide-subscript="always">
+      <label slot="label" for="event-subject-${id}">Subject</label>
+      <m3e-select id="event-subject-${id}" class="event-subject"></m3e-select>
+    </m3e-form-field>
+    <m3e-form-field variant="outlined" class="event-title-field" hide-subscript="always">
+      <label slot="label" for="event-title-${id}">Event Title</label>
+      <input type="text" id="event-title-${id}" class="event-title" required>
+    </m3e-form-field>
+    <div class="date-field-group">
+      <m3e-form-field variant="outlined" class="event-date-field" hide-subscript="always">
+        <label slot="label" for="event-date-${id}">Date</label>
+        <input type="text" id="event-date-${id}" class="event-date" readonly required>
+        <m3e-icon-button slot="suffix" type="button" aria-label="Open calendar">
+          <m3e-icon name="calendar_today"></m3e-icon>
+          <m3e-datepicker-toggle for="event-picker-${id}"></m3e-datepicker-toggle>
+        </m3e-icon-button>
+      </m3e-form-field>
+      <m3e-datepicker id="event-picker-${id}" class="event-datepicker" variant="auto" min-date="${getTodayStr()}" clearable></m3e-datepicker>
+    </div>
+    <m3e-icon-button type="button" class="event-remove-btn" aria-label="Remove event">
+      <span class="material-symbols-outlined" aria-hidden="true">close</span>
+    </m3e-icon-button>
+  `;
+  populateSubjectSelect(row.querySelector('.event-subject'), true);
+  bindDatePicker(row.querySelector('.event-datepicker'), row.querySelector('.event-date'));
+  updateRowFields(row);
+  eventRowsContainer.appendChild(row);
 }
 
 addEventRowBtn.addEventListener('click', addEventRow);
@@ -196,15 +297,32 @@ eventRowsContainer.addEventListener('click', function(e) {
 });
 
 addSeriesRowBtn.addEventListener('click', () => {
-  const rows = seriesRows.querySelectorAll('.series-row');
-  const template = rows[0].cloneNode(true);
-  template.querySelector('.series-subject').value = '';
-  template.querySelector('.series-date').value = '';
-  template.querySelector('.series-date').setAttribute('min', getTodayStr());
-  const rmBtn = template.querySelector('.series-remove-btn');
-  rmBtn.style.display = 'inline-flex';
-  populateSubjectSelect(template.querySelector('.series-subject'), 'Subject');
-  seriesRows.appendChild(template);
+  const id = ++rowIdCounter;
+  const row = document.createElement('div');
+  row.className = 'series-row';
+  row.innerHTML = `
+    <m3e-form-field variant="outlined" class="series-subject-field" hide-subscript="always">
+      <label slot="label" for="series-subject-${id}">Subject</label>
+      <m3e-select id="series-subject-${id}" class="series-subject" required></m3e-select>
+    </m3e-form-field>
+    <div class="date-field-group">
+      <m3e-form-field variant="outlined" class="series-date-field" hide-subscript="always">
+        <label slot="label" for="series-date-${id}">Date</label>
+        <input type="text" id="series-date-${id}" class="series-date" readonly required>
+        <m3e-icon-button slot="suffix" type="button" aria-label="Open calendar">
+          <m3e-icon name="calendar_today"></m3e-icon>
+          <m3e-datepicker-toggle for="series-picker-${id}"></m3e-datepicker-toggle>
+        </m3e-icon-button>
+      </m3e-form-field>
+      <m3e-datepicker id="series-picker-${id}" class="series-datepicker" variant="auto" min-date="${getTodayStr()}" clearable></m3e-datepicker>
+    </div>
+    <m3e-icon-button type="button" class="series-remove-btn" aria-label="Remove series date">
+      <span class="material-symbols-outlined" aria-hidden="true">close</span>
+    </m3e-icon-button>
+  `;
+  populateSubjectSelect(row.querySelector('.series-subject'), false);
+  bindDatePicker(row.querySelector('.series-datepicker'), row.querySelector('.series-date'));
+  seriesRows.appendChild(row);
 });
 
 seriesRows.addEventListener('click', function(e) {
@@ -335,16 +453,21 @@ window.startEditEvent = function(idx) {
 
   item.classList.add('editing');
 
-  let subjectOptions = '<option value="">(No subject)</option>';
+  let subjectOptions = '<m3e-option value="">(No subject)</m3e-option>';
   for (const [key, details] of Object.entries(window._subjects || {})) {
     if (key !== "ACT" && key !== "LABCOMBO") {
       const selected = ev.subject === details.name ? 'selected' : '';
-      subjectOptions += `<option value="${escapeHtml(details.name)}" ${selected}>${escapeHtml(details.name)}</option>`;
+      subjectOptions += `<m3e-option value="${escapeHtml(details.name)}" ${selected}>${escapeHtml(details.name)}</m3e-option>`;
     }
   }
-  subjectOptions += `<option value="General" ${ev.subject === 'General' ? 'selected' : ''}>General / Other</option>`;
+  subjectOptions += `<m3e-option value="General" ${ev.subject === 'General' ? 'selected' : ''}>General / Other</m3e-option>`;
 
   const isNoSubj = ['general', 'reminder'].includes(ev.type);
+  const editPickerId = `edit-picker-${idx}`;
+  const editDateId = `edit-date-${idx}`;
+  const editTitleId = `edit-title-${idx}`;
+  const editTypeId = `edit-type-${idx}`;
+  const editSubjId = `edit-subject-${idx}`;
 
   item.innerHTML = `
     <div class="event-edit-card">
@@ -352,30 +475,43 @@ window.startEditEvent = function(idx) {
         <span class="event-edit-title">Editing: <strong>${escapeHtml(ev.title || 'Event')}</strong></span>
       </div>
       <div class="event-edit-fields">
-        <div class="event-edit-col">
-          <label class="event-edit-label">Event Name / Title</label>
-          <input type="text" class="input-field edit-title-input" value="${escapeHtml(ev.title || '')}" required>
-        </div>
+        <m3e-form-field variant="outlined" hide-subscript="always">
+          <label slot="label" for="${editTitleId}">Event Name / Title</label>
+          <input type="text" id="${editTitleId}" class="edit-title-input" value="${escapeHtml(ev.title || '')}" required>
+        </m3e-form-field>
         <div class="event-edit-row">
           <div class="event-edit-col">
-            <label class="event-edit-label">Date</label>
-            <input type="date" class="input-field edit-date-input" value="${ev.date}" required>
+            <div class="date-field-group">
+              <m3e-form-field variant="outlined" hide-subscript="always">
+                <label slot="label" for="${editDateId}">Date</label>
+                <input type="text" id="${editDateId}" class="edit-date-input" value="${escapeHtml(ev.date)}" readonly required>
+                <m3e-icon-button slot="suffix" type="button" aria-label="Open calendar">
+                  <m3e-icon name="calendar_today"></m3e-icon>
+                  <m3e-datepicker-toggle for="${editPickerId}"></m3e-datepicker-toggle>
+                </m3e-icon-button>
+              </m3e-form-field>
+              <m3e-datepicker id="${editPickerId}" class="edit-datepicker" variant="auto" date="${escapeHtml(ev.date)}"></m3e-datepicker>
+            </div>
           </div>
           <div class="event-edit-col">
-            <label class="event-edit-label">Type</label>
-            <select class="input-field edit-type-select">
-              <option value="exam" ${ev.type === 'exam' ? 'selected' : ''}>Exam</option>
-              <option value="test" ${ev.type === 'test' ? 'selected' : ''}>Test</option>
-              <option value="deadline" ${ev.type === 'deadline' ? 'selected' : ''}>Deadline</option>
-              <option value="general" ${ev.type === 'general' ? 'selected' : ''}>General</option>
-              <option value="reminder" ${ev.type === 'reminder' ? 'selected' : ''}>Reminder</option>
-            </select>
+            <m3e-form-field variant="outlined" hide-subscript="always">
+              <label slot="label" for="${editTypeId}">Type</label>
+              <m3e-select id="${editTypeId}" class="edit-type-select" value="${escapeHtml(ev.type || 'exam')}">
+                <m3e-option value="exam" ${ev.type === 'exam' ? 'selected' : ''}>Exam</m3e-option>
+                <m3e-option value="test" ${ev.type === 'test' ? 'selected' : ''}>Test</m3e-option>
+                <m3e-option value="deadline" ${ev.type === 'deadline' ? 'selected' : ''}>Deadline</m3e-option>
+                <m3e-option value="general" ${ev.type === 'general' ? 'selected' : ''}>General</m3e-option>
+                <m3e-option value="reminder" ${ev.type === 'reminder' ? 'selected' : ''}>Reminder</m3e-option>
+              </m3e-select>
+            </m3e-form-field>
           </div>
           <div class="event-edit-col edit-subject-col" style="${isNoSubj ? 'display:none;' : ''}">
-            <label class="event-edit-label">Subject</label>
-            <select class="input-field edit-subject-select">
-              ${subjectOptions}
-            </select>
+            <m3e-form-field variant="outlined" hide-subscript="always">
+              <label slot="label" for="${editSubjId}">Subject</label>
+              <m3e-select id="${editSubjId}" class="edit-subject-select" value="${escapeHtml(ev.subject || '')}">
+                ${subjectOptions}
+              </m3e-select>
+            </m3e-form-field>
           </div>
         </div>
       </div>
@@ -396,9 +532,7 @@ window.startEditEvent = function(idx) {
     subjCol.style.display = hide ? 'none' : '';
   });
 
-  if (typeof ThemedDatePicker !== 'undefined') {
-    ThemedDatePicker.enhance(item.querySelector('.edit-date-input'));
-  }
+  bindDatePicker(item.querySelector('.edit-datepicker'), item.querySelector('.edit-date-input'));
 };
 
 window.cancelEditEvent = function() {
@@ -466,22 +600,21 @@ function renderHolidaysList() {
     return;
   }
   listEl.innerHTML = '';
-  holidays.sort();
-  holidays.forEach(date => {
-    const item = document.createElement('div');
-    item.className = 'holiday-chip-card';
-    item.innerHTML = `
-      <div class="holiday-chip-meta">
-        <span class="holiday-chip-date">${escapeHtml(date)}</span>
-        <span class="holiday-chip-sub">No notifications</span>
-      </div>
-      <m3e-icon-button type="button" size="small" class="remove-holiday-btn" aria-label="Remove holiday ${escapeHtml(date)}">
-        <span class="material-symbols-outlined" aria-hidden="true">close</span>
-      </m3e-icon-button>
-    `;
-    item.querySelector('.remove-holiday-btn').addEventListener('click', () => removeHoliday(date));
-    listEl.appendChild(item);
+  const chipSet = document.createElement('m3e-chip-set');
+  chipSet.setAttribute('aria-label', 'Holidays');
+  [...holidays].sort().forEach(date => {
+    const chip = document.createElement('m3e-input-chip');
+    chip.setAttribute('removable', '');
+    chip.setAttribute('remove-label', `Remove holiday ${date}`);
+    chip.setAttribute('value', date);
+    chip.textContent = date;
+    chip.addEventListener('remove', (e) => {
+      e.preventDefault();
+      removeHoliday(date);
+    });
+    chipSet.appendChild(chip);
   });
+  listEl.appendChild(chipSet);
 }
 
 async function sendToAPI(payload) {
@@ -506,9 +639,16 @@ async function sendToAPI(payload) {
         const first = document.querySelector('.event-row');
         if (first) {
           const firstType = first.querySelector('.event-type');
-          first.querySelector('.event-subject').value = '';
-          first.querySelector('.event-title').value = firstType.options[firstType.selectedIndex].text;
-          first.querySelector('.event-date').value = '';
+          const firstTypeVal = (firstType && firstType.value) || 'test';
+          setSelectValue(first.querySelector('.event-subject'), '');
+          const firstTitle = first.querySelector('.event-title');
+          firstTitle.value = TYPE_LABELS[firstTypeVal] || firstTypeVal;
+          notifyFieldState(firstTitle);
+          const firstDate = first.querySelector('.event-date');
+          firstDate.value = '';
+          notifyFieldState(firstDate);
+          const firstPicker = first.querySelector('.event-datepicker');
+          if (firstPicker) firstPicker.date = null;
           updateRowFields(first);
         }
       }

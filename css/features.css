@@ -1,106 +1,49 @@
-/* ---------- Install Popup / Bottom Prompt (M3 Expressive) ---------- */
-.install-banner {
-  position: fixed;
-  inset: 0;
-  z-index: var(--z-modal);
+/* ---------- Install Popup Dialog (M3 Expressive) ---------- */
+m3e-dialog.install-dialog {
+  --m3e-dialog-max-width: 400px;
+}
+
+.install-dialog-body {
   display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  padding: var(--space-md);
-  padding-bottom: calc(var(--space-md) + env(safe-area-inset-bottom, 0px));
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity var(--dur-short) var(--ease-out);
-}
-
-@media (min-width: 640px) {
-  .install-banner {
-    align-items: center;
-  }
-}
-
-.install-banner.visible {
-  opacity: 1;
-  pointer-events: auto;
-}
-
-.install-backdrop {
-  position: absolute;
-  inset: 0;
-  background: var(--backdrop-overlay);
-  -webkit-backdrop-filter: blur(6px);
-  backdrop-filter: blur(6px);
-}
-
-m3e-card.install-card {
-  position: relative;
-  display: block;
-  width: min(100%, 400px);
-  padding: var(--space-lg);
-  background: var(--md-sys-color-surface-container-high);
-  color: var(--md-sys-color-on-surface);
-  border: 1px solid var(--md-sys-color-outline-variant);
-  border-radius: var(--radius-card);
-  box-shadow: var(--shadow-popup);
-  transform: translateY(16px);
-  transition: transform var(--dur-short) var(--ease-out);
-  box-sizing: border-box;
-}
-
-.install-banner.visible m3e-card.install-card {
-  transform: translateY(0);
-}
-
-.install-close {
-  position: absolute;
-  top: var(--space-sm);
-  right: var(--space-sm);
+  align-items: center;
+  gap: var(--space-md);
 }
 
 .install-icon {
   display: flex;
   align-items: center;
   justify-content: center;
+  flex-shrink: 0;
   width: 48px;
   height: 48px;
   border-radius: var(--radius-md);
   background: var(--md-sys-color-primary-container);
   color: var(--md-sys-color-on-primary-container);
-  margin-bottom: var(--space-md);
 }
 
 .install-text {
-  margin-bottom: var(--space-lg);
-}
-
-.install-text strong {
-  display: block;
-  font-family: var(--font-display);
-  font-size: var(--text-lg);
-  font-weight: 600;
-  color: var(--md-sys-color-on-surface);
-  margin-bottom: var(--space-2xs);
-  line-height: 1.25;
+  flex: 1;
+  min-width: 0;
 }
 
 .install-text span {
   display: block;
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   color: var(--md-sys-color-on-surface-variant);
   line-height: 1.5;
 }
 
-.install-hint {
-  margin-top: var(--space-xs);
-}
-
 .install-actions {
   display: flex;
-  flex-direction: column;
-  gap: var(--space-xs);
+  justify-content: flex-end;
+  width: 100%;
 }
 
-.install-btn,
-.install-link {
-  width: 100%;
+.install-chrome-actions,
+.install-ios-actions,
+.install-unsupported-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-xs);
 }

@@ -13,6 +13,14 @@ import 'https://esm.sh/@m3e/web@latest/checkbox';
 import 'https://esm.sh/@m3e/web@latest/form-field';
 import 'https://esm.sh/@m3e/web@latest/divider';
 import 'https://esm.sh/@m3e/web@latest/icon';
+import 'https://esm.sh/@m3e/web@latest/select';
+import 'https://esm.sh/@m3e/web@latest/option';
+import 'https://esm.sh/@m3e/web@latest/tabs';
+import 'https://esm.sh/@m3e/web@latest/datepicker';
+import 'https://esm.sh/@m3e/web@latest/date-input';
+import 'https://esm.sh/@m3e/web@latest/timepicker';
+import 'https://esm.sh/@m3e/web@latest/dialog';
+import 'https://esm.sh/@m3e/web@latest/list';
 
 const THEME_COLORS = {
   dark: '#121318',
