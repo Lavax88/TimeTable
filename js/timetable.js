@@ -412,11 +412,14 @@ function renderEvents() {
   const filterWrap = document.getElementById("taskFilterChips");
   if (!filterWrap) return;
   filterWrap.addEventListener("change", () => {
-    let selectedChip = filterWrap.querySelector("m3e-filter-chip[selected]")
-      || (filterWrap.selected && filterWrap.selected[0]);
+    const chips = Array.from(filterWrap.querySelectorAll("m3e-filter-chip"));
+    let selectedChip = (Array.isArray(filterWrap.selected) && filterWrap.selected[0])
+      || chips.find((chip) => chip.selected);
     if (!selectedChip) {
       const allChip = filterWrap.querySelector('m3e-filter-chip[data-filter="all"]');
-      if (allChip) allChip.selected = true;
+      if (allChip) {
+        allChip.selected = true;
+      }
       selectedChip = allChip;
     }
     _taskFilter = (selectedChip && (selectedChip.dataset.filter || selectedChip.value)) || "all";
