@@ -320,6 +320,7 @@ m3e-button.tab {
 .panels-track {
   display: flex;
   flex-direction: row;
+  gap: 16px;
   width: 100%;
   align-items: flex-start;
   will-change: transform;

@@ -668,7 +668,7 @@ async function initTimetableApp() {
         updateContainerHeight(false);
       }
 
-      panelsTrack.style.transform = `translateX(-${targetIdx * 100}%)`;
+      panelsTrack.style.transform = `translateX(calc(-${targetIdx * 100}% - ${targetIdx * 16}px))`;
 
       if (animate) {
         animTimer = setTimeout(() => {
@@ -691,6 +691,7 @@ async function initTimetableApp() {
       const APP_VIEWS = ["schedule", "tasks", "subjects"];
       const SWIPE_EASING = "cubic-bezier(0.25, 1, 0.5, 1)";
       const SWIPE_MS = 220;
+      const PAGE_GAP = 16;
       let dragState = null;
       let viewAnimTimer = null;
 
@@ -751,6 +752,7 @@ async function initTimetableApp() {
 
           if (mode === "day") {
             const panelWidth = panelsEl.offsetWidth || window.innerWidth;
+            const panelStep = panelWidth + PAGE_GAP;
             const isAtStart = curDayIdx === 0 && dx > 0;
             const appliedDx = isAtStart ? dx * 0.28 : dx;
             const targetIdx = dx < 0 ? Math.min(DAYS.length - 1, curDayIdx + 1) : Math.max(0, curDayIdx - 1);
@@ -762,7 +764,7 @@ async function initTimetableApp() {
             panelsTrack.classList.add("swiping");
             panelsTrack.style.transition = "none";
             panelsEl.style.transition = "none";
-            panelsTrack.style.transform = `translateX(${-curDayIdx * panelWidth + appliedDx}px)`;
+            panelsTrack.style.transform = `translateX(${-curDayIdx * panelStep + appliedDx}px)`;
             if (curH > 0 && tgtH > 0) {
               panelsEl.style.height = `${Math.round(curH + (tgtH - curH) * progress)}px`;
             }
@@ -780,6 +782,7 @@ async function initTimetableApp() {
             }
 
             const viewWidth = curViewEl.offsetWidth || mainContentEl.offsetWidth || window.innerWidth;
+            const viewStep = viewWidth + PAGE_GAP;
             const appliedDx = hasTarget ? dx : dx * 0.28;
 
             mainContentEl.style.overflowX = "hidden";
@@ -797,10 +800,10 @@ async function initTimetableApp() {
               nextViewEl.style.pointerEvents = "none";
               nextViewEl.style.transition = "none";
               nextViewEl.style.willChange = "transform";
-              nextViewEl.style.transform = `translateX(${appliedDx + (dx < 0 ? viewWidth : -viewWidth)}px)`;
+              nextViewEl.style.transform = `translateX(${appliedDx + (dx < 0 ? viewStep : -viewStep)}px)`;
             }
 
-            dragState = { mode: "view", curViewEl, nextViewEl, targetViewIdx: hasTarget ? targetViewIdx : -1, viewWidth, dir: dx < 0 ? "left" : "right" };
+            dragState = { mode: "view", curViewEl, nextViewEl, targetViewIdx: hasTarget ? targetViewIdx : -1, viewStep, dir: dx < 0 ? "left" : "right" };
           }
         },
         onEnd: ({ triggered, dir }) => {
@@ -821,10 +824,10 @@ async function initTimetableApp() {
           }
 
           if (state.mode === "view") {
-            const { curViewEl, nextViewEl, targetViewIdx, viewWidth } = state;
+            const { curViewEl, nextViewEl, targetViewIdx, viewStep } = state;
             const commit = Boolean(triggered && targetViewIdx !== -1 && nextViewEl);
-            const curTargetX = commit ? (dir === "left" ? -viewWidth : viewWidth) : 0;
-            const nextTargetX = commit ? 0 : (state.dir === "left" ? viewWidth : -viewWidth);
+            const curTargetX = commit ? (dir === "left" ? -viewStep : viewStep) : 0;
+            const nextTargetX = commit ? 0 : (state.dir === "left" ? viewStep : -viewStep);
 
             curViewEl.style.transition = `transform ${SWIPE_MS}ms ${SWIPE_EASING}`;
             curViewEl.style.transform = `translateX(${curTargetX}px)`;
