@@ -244,6 +244,8 @@
       targetEl,
       shouldIgnore,
       onSwipe,
+      onMove,
+      onEnd,
       minDistance = 48,
       flickDistance = 28,
       flickVelocity = 0.35,
@@ -283,20 +285,27 @@
     function onTouchMove(e) {
       if (!tracking) return;
       if (!e.touches || e.touches.length !== 1) {
+        if (lockedAxis === 'x' && typeof onEnd === 'function') {
+          onEnd({ triggered: false, dir: null, dx: 0 }, context);
+        }
         reset();
         return;
       }
-      if (lockedAxis) return;
       const dx = e.touches[0].clientX - startX;
       const dy = e.touches[0].clientY - startY;
-      const absX = Math.abs(dx);
-      const absY = Math.abs(dy);
-      if (Math.max(absX, absY) > axisLockThreshold) {
-        if (absY >= absX) {
-          reset();
-        } else {
+      if (!lockedAxis) {
+        const absX = Math.abs(dx);
+        const absY = Math.abs(dy);
+        if (Math.max(absX, absY) > axisLockThreshold) {
+          if (absY >= absX) {
+            reset();
+            return;
+          }
           lockedAxis = 'x';
         }
+      }
+      if (lockedAxis === 'x' && typeof onMove === 'function') {
+        onMove(dx, context);
       }
     }
 
@@ -311,9 +320,24 @@
       const absX = Math.abs(dx);
       const dt = Math.max(1, Date.now() - startTime);
       const velocity = absX / dt;
+      const triggered = absX >= minDistance || (velocity >= flickVelocity && absX >= flickDistance);
+      const dir = dx < 0 ? 'left' : 'right';
 
-      if (absX >= minDistance || (velocity >= flickVelocity && absX >= flickDistance)) {
-        onSwipe(dx < 0 ? 'left' : 'right', savedContext);
+      if (typeof onEnd === 'function') {
+        onEnd({ triggered, dir, dx }, savedContext);
+      }
+      if (triggered && typeof onSwipe === 'function') {
+        onSwipe(dir, savedContext);
+      }
+    }
+
+    function onTouchCancel() {
+      if (!tracking) return;
+      const wasLockedX = lockedAxis === 'x';
+      const savedContext = context;
+      reset();
+      if (wasLockedX && typeof onEnd === 'function') {
+        onEnd({ triggered: false, dir: null, dx: 0 }, savedContext);
       }
     }
 
@@ -321,14 +345,14 @@
       targetEl.addEventListener('touchstart', onTouchStart, { passive: true });
       targetEl.addEventListener('touchmove', onTouchMove, { passive: true });
       targetEl.addEventListener('touchend', onTouchEnd, { passive: true });
-      targetEl.addEventListener('touchcancel', reset, { passive: true });
+      targetEl.addEventListener('touchcancel', onTouchCancel, { passive: true });
     }
 
     function destroy() {
       targetEl.removeEventListener('touchstart', onTouchStart);
       targetEl.removeEventListener('touchmove', onTouchMove);
       targetEl.removeEventListener('touchend', onTouchEnd);
-      targetEl.removeEventListener('touchcancel', reset);
+      targetEl.removeEventListener('touchcancel', onTouchCancel);
     }
 
     return { mount, destroy };

@@ -685,55 +685,160 @@ async function initTimetableApp() {
       updateContainerHeight(false);
     });
 
-    /* ---------- Unified Touch Swipe Navigation (Days + App Tabs with Edge-Handoff) ---------- */
+    /* ---------- Unified Touch Swipe Navigation (Live Day + App Tab Transitions) ---------- */
     const mainContentEl = document.getElementById("mainContent");
     if (mainContentEl && typeof SwipeNavigator !== "undefined" && typeof SwipeNavigator.createTouchSwipeDetector === "function") {
       const APP_VIEWS = ["schedule", "tasks", "subjects"];
-      let lastSwipeAt = 0;
+      const SWIPE_EASING = "cubic-bezier(0.25, 1, 0.5, 1)";
+      const SWIPE_MS = 220;
+      let dragState = null;
+      let viewAnimTimer = null;
+
+      function clearViewPreviewStyles(curEl, nextEl) {
+        if (viewAnimTimer) {
+          clearTimeout(viewAnimTimer);
+          viewAnimTimer = null;
+        }
+        [curEl, nextEl].forEach((el) => {
+          if (!el) return;
+          el.style.transition = "";
+          el.style.transform = "";
+          el.style.position = "";
+          el.style.top = "";
+          el.style.left = "";
+          el.style.width = "";
+          el.style.display = "";
+          el.style.pointerEvents = "";
+          el.style.willChange = "";
+        });
+        mainContentEl.style.overflowX = "";
+        mainContentEl.style.position = "";
+      }
+
+      function getActiveViewName() {
+        return APP_VIEWS.find((name) => {
+          const el = document.getElementById(`view-${name}`);
+          return el && el.classList.contains("m3-view--active");
+        }) || "schedule";
+      }
+
+      function resetDayDrag() {
+        panelsTrack.classList.remove("swiping");
+        panelsTrack.style.transition = "";
+        panelsEl.style.transition = "";
+        selectDay(currentDay, false);
+      }
 
       const touchSwipe = SwipeNavigator.createTouchSwipeDetector({
         targetEl: mainContentEl,
         shouldIgnore: (e) => Boolean(e.target && e.target.closest && e.target.closest("#devPanel, m3e-dialog, input, select, .tabs")),
         getContext: (e) => ({ inPanels: Boolean(e.target && e.target.closest && e.target.closest("#panels")) }),
-        onSwipe: (dir, ctx) => {
-          const nowMs = Date.now();
-          if (nowMs - lastSwipeAt < 250) return;
-          lastSwipeAt = nowMs;
-
-          const scheduleView = document.getElementById("view-schedule");
-          const isScheduleActive = scheduleView && scheduleView.classList.contains("m3-view--active");
-          const canSwipeDays = isScheduleActive
+        onMove: (dx, ctx) => {
+          const activeView = getActiveViewName();
+          const canSwipeDays = activeView === "schedule"
             && ctx && ctx.inPanels
             && !document.body.classList.contains("exam-mode")
             && panelsEl.style.display !== "none";
+          const curDayIdx = DAYS.indexOf(currentDay);
+          const isSatLeftHandoff = canSwipeDays && curDayIdx === DAYS.length - 1 && dx < 0;
+          const mode = (canSwipeDays && !isSatLeftHandoff) ? "day" : "view";
 
-          if (canSwipeDays) {
-            const curIdx = DAYS.indexOf(currentDay);
-            if (curIdx !== -1) {
-              if (dir === "left") {
-                if (curIdx + 1 < DAYS.length) {
-                  selectDay(DAYS[curIdx + 1], true);
-                  return;
-                }
-                if (window.M3Shell && typeof window.M3Shell.setView === "function") {
-                  window.M3Shell.setView("tasks");
-                  return;
-                }
-              } else if (dir === "right" && curIdx - 1 >= 0) {
-                selectDay(DAYS[curIdx - 1], true);
+          if (dragState && dragState.mode !== mode) {
+            if (dragState.mode === "day") resetDayDrag();
+            else clearViewPreviewStyles(dragState.curViewEl, dragState.nextViewEl);
+            dragState = null;
+          }
+
+          if (mode === "day") {
+            const panelWidth = panelsEl.offsetWidth || window.innerWidth;
+            const isAtStart = curDayIdx === 0 && dx > 0;
+            const appliedDx = isAtStart ? dx * 0.28 : dx;
+            const targetIdx = dx < 0 ? Math.min(DAYS.length - 1, curDayIdx + 1) : Math.max(0, curDayIdx - 1);
+            const panels = panelsTrack.children;
+            const curH = panels[curDayIdx] ? panels[curDayIdx].offsetHeight : 0;
+            const tgtH = panels[targetIdx] ? panels[targetIdx].offsetHeight : 0;
+            const progress = Math.min(1, Math.abs(appliedDx) / Math.max(1, panelWidth));
+
+            panelsTrack.classList.add("swiping");
+            panelsTrack.style.transition = "none";
+            panelsEl.style.transition = "none";
+            panelsTrack.style.transform = `translateX(${-curDayIdx * panelWidth + appliedDx}px)`;
+            if (curH > 0 && tgtH > 0) {
+              panelsEl.style.height = `${Math.round(curH + (tgtH - curH) * progress)}px`;
+            }
+            dragState = { mode: "day", curDayIdx };
+          } else {
+            const viewIdx = APP_VIEWS.indexOf(activeView);
+            const targetViewIdx = dx < 0 ? viewIdx + 1 : viewIdx - 1;
+            const hasTarget = targetViewIdx >= 0 && targetViewIdx < APP_VIEWS.length;
+            const curViewEl = document.getElementById(`view-${activeView}`);
+            const nextViewEl = hasTarget ? document.getElementById(`view-${APP_VIEWS[targetViewIdx]}`) : null;
+            if (!curViewEl) return;
+
+            if (dragState && dragState.nextViewEl && dragState.nextViewEl !== nextViewEl) {
+              clearViewPreviewStyles(null, dragState.nextViewEl);
+            }
+
+            const viewWidth = curViewEl.offsetWidth || mainContentEl.offsetWidth || window.innerWidth;
+            const appliedDx = hasTarget ? dx : dx * 0.28;
+
+            mainContentEl.style.overflowX = "hidden";
+            mainContentEl.style.position = "relative";
+            curViewEl.style.transition = "none";
+            curViewEl.style.willChange = "transform";
+            curViewEl.style.transform = `translateX(${appliedDx}px)`;
+
+            if (nextViewEl) {
+              nextViewEl.style.position = "absolute";
+              nextViewEl.style.top = `${curViewEl.offsetTop}px`;
+              nextViewEl.style.left = `${curViewEl.offsetLeft}px`;
+              nextViewEl.style.width = `${viewWidth}px`;
+              nextViewEl.style.display = "block";
+              nextViewEl.style.pointerEvents = "none";
+              nextViewEl.style.transition = "none";
+              nextViewEl.style.willChange = "transform";
+              nextViewEl.style.transform = `translateX(${appliedDx + (dx < 0 ? viewWidth : -viewWidth)}px)`;
+            }
+
+            dragState = { mode: "view", curViewEl, nextViewEl, targetViewIdx: hasTarget ? targetViewIdx : -1, viewWidth, dir: dx < 0 ? "left" : "right" };
+          }
+        },
+        onEnd: ({ triggered, dir }) => {
+          const state = dragState;
+          dragState = null;
+          if (!state) return;
+
+          if (state.mode === "day") {
+            if (triggered) {
+              const nextIdx = dir === "left" ? state.curDayIdx + 1 : state.curDayIdx - 1;
+              if (nextIdx >= 0 && nextIdx < DAYS.length) {
+                selectDay(DAYS[nextIdx], true);
                 return;
               }
             }
+            selectDay(currentDay, true);
+            return;
           }
 
-          const activeViewEl = APP_VIEWS.find((name) => {
-            const el = document.getElementById(`view-${name}`);
-            return el && el.classList.contains("m3-view--active");
-          }) || "schedule";
-          const viewIdx = APP_VIEWS.indexOf(activeViewEl);
-          const nextViewIdx = dir === "left" ? viewIdx + 1 : viewIdx - 1;
-          if (nextViewIdx >= 0 && nextViewIdx < APP_VIEWS.length && window.M3Shell && typeof window.M3Shell.setView === "function") {
-            window.M3Shell.setView(APP_VIEWS[nextViewIdx]);
+          if (state.mode === "view") {
+            const { curViewEl, nextViewEl, targetViewIdx, viewWidth } = state;
+            const commit = Boolean(triggered && targetViewIdx !== -1 && nextViewEl);
+            const curTargetX = commit ? (dir === "left" ? -viewWidth : viewWidth) : 0;
+            const nextTargetX = commit ? 0 : (state.dir === "left" ? viewWidth : -viewWidth);
+
+            curViewEl.style.transition = `transform ${SWIPE_MS}ms ${SWIPE_EASING}`;
+            curViewEl.style.transform = `translateX(${curTargetX}px)`;
+            if (nextViewEl) {
+              nextViewEl.style.transition = `transform ${SWIPE_MS}ms ${SWIPE_EASING}`;
+              nextViewEl.style.transform = `translateX(${nextTargetX}px)`;
+            }
+
+            viewAnimTimer = setTimeout(() => {
+              clearViewPreviewStyles(curViewEl, nextViewEl);
+              if (commit && window.M3Shell && typeof window.M3Shell.setView === "function") {
+                window.M3Shell.setView(APP_VIEWS[targetViewIdx]);
+              }
+            }, SWIPE_MS + 15);
           }
         },
       });
