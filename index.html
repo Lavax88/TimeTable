@@ -16,21 +16,10 @@
   <!-- Theme initialization: prevents flash of wrong theme -->
   <script>
     (function() {
-      var savedTheme = null;
-      try { savedTheme = localStorage.getItem("timetableTheme"); } catch (_) {}
+      var saved = null;
+      try { saved = localStorage.getItem("timetableTheme"); } catch (_) {}
       var prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
-      var theme = savedTheme ? savedTheme : (prefersDark ? "dark" : "light");
-      document.documentElement.setAttribute("data-theme", theme);
-      var isDark = theme === "dark";
-      var color = isDark ? "#121318" : "#f9f9ff";
-      ["themeColorMeta", "themeColorLight", "themeColorDark"].forEach(function(id) {
-        var el = document.getElementById(id);
-        if (el) el.setAttribute("content", color);
-      });
-      var appleMeta = document.getElementById("appleStatusBarMeta");
-      if (appleMeta) {
-        appleMeta.setAttribute("content", isDark ? "black-translucent" : "default");
-      }
+      document.documentElement.setAttribute("data-theme", saved || (prefersDark ? "dark" : "light"));
     })();
   </script>
 
@@ -38,12 +27,12 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=swap" rel="stylesheet">
 
-  <link rel="stylesheet" href="css/tokens.css?v=37">
-  <link rel="stylesheet" href="css/base.css?v=37">
-  <link rel="stylesheet" href="css/index.css?v=37">
-  <link rel="stylesheet" href="css/features.css?v=37">
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/index.css">
+  <link rel="stylesheet" href="css/features.css">
 
-  <script type="module" src="js/m3-shell.js?v=37"></script>
+  <script type="module" src="js/m3-shell.js"></script>
 
   <link rel="icon" type="image/png" href="logo.png?v=5">
   <link rel="apple-touch-icon" href="logo.png?v=5">
@@ -59,7 +48,6 @@
     <!-- Top App Bar -->
     <m3e-app-bar centered class="m3-app-bar">
       <m3e-icon-button slot="leading" id="installHeaderBtn" aria-label="Install app" title="Install app">
-        <m3e-dialog-trigger for="installBanner"></m3e-dialog-trigger>
         <span class="material-symbols-outlined">download</span>
       </m3e-icon-button>
       <span slot="title" id="appBarTitle">S3 CSE Timetable</span>
@@ -320,11 +308,11 @@
   </m3e-dialog>
 </m3e-theme>
 
-<script src="js/client-store.js?v=39"></script>
-<script src="js/schedule-engine.js?v=39"></script>
-<script src="js/swipe-navigator.js?v=39"></script>
-<script src="js/timetable.js?v=39"></script>
-<script src="js/features.js?v=39"></script>
+<script src="js/client-store.js"></script>
+<script src="js/schedule-engine.js"></script>
+<script src="js/swipe-navigator.js"></script>
+<script type="module" src="js/timetable.js"></script>
+<script type="module" src="js/features.js"></script>
 <script>
   if ('serviceWorker' in navigator) {
     let refreshing = false;
@@ -335,7 +323,7 @@
       }
     });
     window.addEventListener('load', function() {
-      navigator.serviceWorker.register('./sw.js?v=37')
+      navigator.serviceWorker.register('./sw.js')
         .then(function(reg) {
           reg.update();
         })

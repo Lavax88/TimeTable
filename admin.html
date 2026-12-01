@@ -20,34 +20,24 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=swap" rel="stylesheet">
 
-  <link rel="stylesheet" href="css/tokens.css?v=37">
-  <link rel="stylesheet" href="css/base.css?v=37">
-  <link rel="stylesheet" href="css/admin.css?v=37">
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/admin.css">
 
   <script>
     (function() {
-      const savedTheme = localStorage.getItem("timetableTheme");
-      const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
-      const theme = savedTheme ? savedTheme : (prefersDark ? "dark" : "light");
-      document.documentElement.setAttribute("data-theme", theme);
-      const isDark = theme === "dark";
-      const color = isDark ? "#121318" : "#f9f9ff";
-      const mMeta = document.getElementById("themeColorMeta");
-      if (mMeta) mMeta.setAttribute("content", color);
-      const mLight = document.getElementById("themeColorLight");
-      if (mLight) mLight.setAttribute("content", color);
-      const mDark = document.getElementById("themeColorDark");
-      if (mDark) mDark.setAttribute("content", color);
-      const appleMeta = document.getElementById("appleStatusBarMeta");
-      if (appleMeta) {
-        appleMeta.setAttribute("content", isDark ? "black-translucent" : "default");
-      }
+      var saved = null;
+      try { saved = localStorage.getItem("timetableTheme"); } catch (_) {}
+      var prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+      document.documentElement.setAttribute("data-theme", saved || (prefersDark ? "dark" : "light"));
     })();
   </script>
 
-  <script type="module" src="js/m3-shell.js?v=37"></script>
+  <script src="js/client-store.js"></script>
+  <script src="js/schedule-engine.js"></script>
+  <script type="module" src="js/m3-shell.js"></script>
 </head>
-<body>
+<body data-page="admin">
   <m3e-theme id="m3Theme" color="#4F46E5" motion="expressive">
     <div class="admin-shell">
       <m3e-app-bar centered class="admin-app-bar">
@@ -150,6 +140,10 @@
                     </m3e-form-field>
                     <m3e-datepicker id="series-picker-1" class="series-datepicker" variant="auto" clearable></m3e-datepicker>
                   </div>
+                  <m3e-form-field variant="outlined" class="series-time-field" hide-subscript="always">
+                    <label slot="label" for="series-time-1">Start Time</label>
+                    <input type="time" id="series-time-1" class="series-time" value="09:00">
+                  </m3e-form-field>
                   <m3e-icon-button type="button" class="series-remove-btn" style="display:none;" aria-label="Remove series date">
                     <span class="material-symbols-outlined" aria-hidden="true">close</span>
                   </m3e-icon-button>
@@ -237,7 +231,6 @@
     </div>
   </m3e-theme>
 
-  <script src="js/client-store.js?v=39"></script>
-  <script src="js/admin.js?v=37"></script>
+  <script type="module" src="js/admin.js"></script>
 </body>
 </html>

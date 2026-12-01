@@ -6,12 +6,58 @@
  * 2. InMemoryAdapter (Tests and offline execution)
  */
 
+const ScheduleEngine = require('../../js/schedule-engine');
+
+class RepositoryError extends Error {
+  constructor(message, statusCode = 400) {
+    super(message);
+    this.name = 'RepositoryError';
+    this.statusCode = statusCode;
+  }
+}
+
 function isExpired(ev, referenceTime = new Date()) {
-  if (!ev || !ev.date) return false;
-  // Event expires at 13:30 (1:30 PM) on that date in IST (+05:30)
-  const expiry = new Date(`${ev.date}T13:30:00+05:30`).getTime();
-  const refTime = referenceTime instanceof Date ? referenceTime.getTime() : Number(referenceTime);
-  return refTime >= expiry;
+  return ScheduleEngine.isEventExpired(ev, referenceTime);
+}
+
+function normalizeEventInput(raw, existing = null) {
+  if (!raw || typeof raw !== 'object') {
+    throw new RepositoryError('Invalid event payload.', 400);
+  }
+  const title = typeof raw.title === 'string' ? raw.title.trim() : '';
+  const date = typeof raw.date === 'string' ? raw.date.trim() : '';
+  const type = typeof raw.type === 'string' && raw.type.trim()
+    ? raw.type.trim()
+    : (existing && existing.type) || 'general';
+
+  if (!title || !ScheduleEngine.isValidDateKey(date)) {
+    throw new RepositoryError('Event requires a non-empty title and valid YYYY-MM-DD date.', 400);
+  }
+
+  const normalized = {
+    ...(existing || {}),
+    title,
+    date,
+    type,
+  };
+
+  if (raw.time !== undefined && raw.time !== null && String(raw.time).trim() !== '') {
+    const timeStr = String(raw.time).trim();
+    if (!ScheduleEngine.isValidTimeKey(timeStr)) {
+      throw new RepositoryError('Event time must be in HH:MM (24-hour) format.', 400);
+    }
+    normalized.time = timeStr;
+  } else {
+    delete normalized.time;
+  }
+
+  if (raw.subject && !ScheduleEngine.NO_SUBJECT_EVENT_TYPES.includes(type)) {
+    normalized.subject = String(raw.subject).trim();
+  } else {
+    delete normalized.subject;
+  }
+
+  return normalized;
 }
 
 function findEventIndex(events, { targetTitle, targetDate, targetSubject }) {
@@ -102,7 +148,7 @@ class EventsRepository {
 
   /**
    * Retrieves active events, holidays, and settings.
-   * Optionally prunes expired events from the underlying store.
+   * Awaits auto-pruning write when expired events are removed.
    */
   async getData({ pruneExpired = true, referenceTime = new Date() } = {}) {
     const data = await this.adapter.read();
@@ -113,13 +159,15 @@ class EventsRepository {
     const activeEvents = rawEvents.filter(e => !this.isExpired(e, referenceTime));
 
     if (pruneExpired && activeEvents.length !== rawEvents.length) {
-      this.adapter.write({
-        EVENTS: activeEvents,
-        HOLIDAYS: holidays,
-        SETTINGS: settings,
-      }).catch(err => {
+      try {
+        await this.adapter.write({
+          EVENTS: activeEvents,
+          HOLIDAYS: holidays,
+          SETTINGS: settings,
+        });
+      } catch (err) {
         console.error('EventsRepository auto-prune failed:', err.message || err);
-      });
+      }
     }
 
     return {
@@ -140,51 +188,36 @@ class EventsRepository {
 
     switch (action) {
       case 'add': {
-        const newEvents = body.events || [];
-        current.EVENTS.push(...newEvents);
+        const newEvents = body.events;
+        if (!Array.isArray(newEvents) || newEvents.length === 0) {
+          throw new RepositoryError('Missing events array to add.', 400);
+        }
+        const normalized = newEvents.map(ev => normalizeEventInput(ev));
+        current.EVENTS.push(...normalized);
         break;
       }
       case 'edit': {
-        const targetTitle = body.targetTitle;
-        const targetDate = body.targetDate;
-        const targetSubject = body.targetSubject;
-        const updated = body.updatedEvent;
-        if (!updated || !updated.title || !updated.date) {
-          throw new Error('Missing title or date for updated event.');
+        const { targetTitle, targetDate, targetSubject, updatedEvent } = body;
+        if (!updatedEvent || !updatedEvent.title || !updatedEvent.date) {
+          throw new RepositoryError('Missing title or date for updated event.', 400);
         }
         const idx = findEventIndex(current.EVENTS, { targetTitle, targetDate, targetSubject });
         if (idx === -1) {
-          throw new Error('Original event not found to edit.');
+          throw new RepositoryError('Original event not found to edit.', 404);
         }
-        const existing = current.EVENTS[idx];
-        const newEv = {
-          ...existing,
-          title: updated.title.trim(),
-          date: updated.date,
-          type: updated.type || existing.type,
-        };
-        if (updated.subject && !['general', 'reminder'].includes(newEv.type)) {
-          newEv.subject = updated.subject;
-        } else {
-          delete newEv.subject;
-        }
-        current.EVENTS[idx] = newEv;
+        current.EVENTS[idx] = normalizeEventInput(updatedEvent, current.EVENTS[idx]);
         break;
       }
       case 'delete': {
-        const targetTitle = body.targetTitle;
-        const targetDate = body.targetDate;
-        const targetSubject = body.targetSubject;
+        const { targetTitle, targetDate, targetSubject } = body;
         const idx = findEventIndex(current.EVENTS, { targetTitle, targetDate, targetSubject });
         if (idx !== -1) {
           current.EVENTS.splice(idx, 1);
-        } else {
-          current.EVENTS = current.EVENTS.filter(e => !(e.title === targetTitle && e.date === targetDate));
         }
         break;
       }
       case 'delete_multiple': {
-        const targets = body.targets || [];
+        const targets = Array.isArray(body.targets) ? body.targets : [];
         current.EVENTS = current.EVENTS.filter(e => {
           return !targets.some(
             t => t.title === e.title && t.date === e.date && (t.subject === undefined || t.subject === e.subject)
@@ -203,22 +236,33 @@ class EventsRepository {
       }
       case 'add_holiday': {
         const date = body.holidayDate;
-        if (date && !current.HOLIDAYS.includes(date)) {
+        if (!ScheduleEngine.isValidDateKey(date)) {
+          throw new RepositoryError('Holiday date must be in YYYY-MM-DD format.', 400);
+        }
+        if (!current.HOLIDAYS.includes(date)) {
           current.HOLIDAYS.push(date);
         }
         break;
       }
       case 'remove_holiday': {
         const date = body.holidayDate;
+        if (!ScheduleEngine.isValidDateKey(date)) {
+          throw new RepositoryError('Holiday date must be in YYYY-MM-DD format.', 400);
+        }
         current.HOLIDAYS = current.HOLIDAYS.filter(d => d !== date);
         break;
       }
       case 'update_settings': {
-        current.SETTINGS = { ...current.SETTINGS, ...(body.settings || {}) };
+        const incoming = body.settings || {};
+        const nextSettings = { ...current.SETTINGS };
+        if (Object.prototype.hasOwnProperty.call(incoming, 'forceExamMode')) {
+          nextSettings.forceExamMode = Boolean(incoming.forceExamMode);
+        }
+        current.SETTINGS = nextSettings;
         break;
       }
       default:
-        throw new Error(`Unknown action: ${action}`);
+        throw new RepositoryError(`Unknown action: ${action}`, 400);
     }
 
     const updatedState = {
@@ -237,5 +281,6 @@ module.exports = {
   EventsRepository,
   EdgeConfigAdapter,
   InMemoryAdapter,
+  RepositoryError,
   isExpired,
 };

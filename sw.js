@@ -1,4 +1,4 @@
-const CACHE_NAME = 'timetable-cache-v56';
+const CACHE_NAME = 'timetable-cache-v57';
 
 const urlsToCache = [
   './',
@@ -9,7 +9,6 @@ const urlsToCache = [
   './css/index.css',
   './css/features.css',
   './js/client-store.js',
-  './js/date-picker.js',
   './js/schedule-engine.js',
   './js/swipe-navigator.js',
   './js/m3-shell.js',
@@ -29,6 +28,11 @@ self.addEventListener('install', event => {
 
 self.addEventListener('fetch', event => {
   if (event.request.method !== 'GET') return;
+
+  const url = new URL(event.request.url);
+  if (url.origin === self.location.origin && url.pathname.startsWith('/api/')) {
+    return;
+  }
 
   // Network-first for local assets, @m3e/web CDN (esm.sh / jsdelivr), and Google Fonts
   event.respondWith(

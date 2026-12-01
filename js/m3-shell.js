@@ -65,6 +65,16 @@ function normalizeTheme(theme) {
   return theme === 'light' ? 'light' : 'dark';
 }
 
+export function isDevEnvironment() {
+  return (
+    window.location.hostname === 'time-table-git-dev-cseb.vercel.app' ||
+    window.location.hostname === 'localhost' ||
+    window.location.hostname === '127.0.0.1' ||
+    window.location.search.includes('dev=1') ||
+    window.location.protocol === 'file:'
+  );
+}
+
 export function syncTheme(theme) {
   const hasExplicit = typeof theme === 'string' && theme.length > 0;
   const resolved = normalizeTheme(hasExplicit ? theme : readSavedTheme());
@@ -73,8 +83,18 @@ export function syncTheme(theme) {
     saveTheme(resolved);
   }
 
+  const isDark = resolved === 'dark';
   document.documentElement.setAttribute('data-theme', resolved);
   document.documentElement.style.colorScheme = resolved;
+
+  const themeToggle = document.getElementById('themeToggle');
+  if (themeToggle) {
+    themeToggle.setAttribute('aria-label', isDark ? 'Switch to light mode' : 'Switch to dark mode');
+  }
+  const themeIcon = document.getElementById('themeToggleIcon');
+  if (themeIcon) {
+    themeIcon.textContent = isDark ? 'light_mode' : 'dark_mode';
+  }
 
   const m3Theme = document.getElementById('m3Theme');
   if (m3Theme) {
@@ -84,18 +104,22 @@ export function syncTheme(theme) {
     }
   }
 
-  let metaTheme = document.querySelector('meta[name="theme-color"]');
-  if (!metaTheme) {
-    metaTheme = document.createElement('meta');
-    metaTheme.name = 'theme-color';
-    document.head.appendChild(metaTheme);
-  }
-  metaTheme.setAttribute('content', THEME_COLORS[resolved]);
+  const color = THEME_COLORS[resolved];
+  ['themeColorMeta', 'themeColorLight', 'themeColorDark'].forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) el.setAttribute('content', color);
+  });
+  document.querySelectorAll('meta[name="theme-color"]').forEach((m) => {
+    m.setAttribute('content', color);
+  });
 
-  if (typeof syncSeedColor === 'function') {
-    syncSeedColor();
+  const appleMeta = document.getElementById('appleStatusBarMeta')
+    || document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]');
+  if (appleMeta) {
+    appleMeta.setAttribute('content', isDark ? 'black-translucent' : 'default');
   }
 
+  syncSeedColor();
   return resolved;
 }
 
@@ -398,30 +422,103 @@ function bindNavigation() {
   });
 }
 
-function bindAdminLongPress() {
-  const gesture = document.getElementById('adminLongPress');
-  if (!gesture) return;
-  gesture.addEventListener('gesture', (event) => {
-    const detail = event.detail || {};
-    if (detail.phase === 'end') {
-      window.location.href = 'admin.html';
-    }
+function bindThemeToggle() {
+  const themeToggle = document.getElementById('themeToggle');
+  if (!themeToggle || themeToggle.dataset.bound) return;
+  themeToggle.dataset.bound = 'true';
+  themeToggle.addEventListener('click', () => {
+    const current = document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark';
+    syncTheme(current === 'dark' ? 'light' : 'dark');
   });
 }
 
+function bindAdminEntry() {
+  const gesture = document.getElementById('adminLongPress');
+  if (gesture) {
+    gesture.addEventListener('gesture', (event) => {
+      const detail = event.detail || {};
+      if (detail.phase === 'end') {
+        window.location.href = 'admin.html';
+      }
+    });
+  }
+
+  const titleEl = document.getElementById('appBarTitle');
+  if (titleEl && document.body.dataset.page !== 'admin') {
+    let titleClicks = 0;
+    let clickTimer = null;
+    titleEl.addEventListener('click', () => {
+      titleClicks++;
+      clearTimeout(clickTimer);
+      clickTimer = setTimeout(() => { titleClicks = 0; }, 1500);
+      if (titleClicks >= 7) {
+        titleClicks = 0;
+        window.location.href = 'admin.html';
+      }
+    });
+  }
+}
+
+export function initDevViewportSwitcher(panelId) {
+  if (!isDevEnvironment()) return false;
+  const panel = document.getElementById(panelId);
+  if (!panel) return false;
+  panel.style.display = '';
+
+  const viewportBtns = panel.querySelectorAll('#devViewportGroup m3e-button[data-viewport]');
+  const saved = (window.ClientStore && window.ClientStore.getDevViewport()) || 'auto';
+
+  function applyViewport(mode) {
+    document.body.classList.remove('dev-mobile-ui', 'dev-desktop-ui');
+    if (mode === 'mobile') document.body.classList.add('dev-mobile-ui');
+    else if (mode === 'desktop') document.body.classList.add('dev-desktop-ui');
+
+    viewportBtns.forEach((btn) => {
+      const isSelected = btn.dataset.viewport === mode;
+      btn.classList.toggle('active', isSelected);
+      btn.selected = isSelected;
+      btn.setAttribute('aria-checked', String(isSelected));
+    });
+  }
+
+  applyViewport(saved);
+
+  viewportBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const mode = btn.dataset.viewport;
+      if (window.ClientStore) {
+        window.ClientStore.setDevViewport(mode === 'auto' ? '' : mode);
+      }
+      applyViewport(mode);
+    });
+  });
+
+  return true;
+}
+
+function applyInitialDevViewport() {
+  if (!isDevEnvironment() || !window.ClientStore) return;
+  const saved = window.ClientStore.getDevViewport();
+  if (saved === 'mobile') document.body.classList.add('dev-mobile-ui');
+  else if (saved === 'desktop') document.body.classList.add('dev-desktop-ui');
+}
+
 function initShell() {
+  applyInitialDevViewport();
   syncTheme();
-  syncSeedColor();
+  bindThemeToggle();
   bindNavigation();
-  bindAdminLongPress();
+  bindAdminEntry();
   bindSeedColorPicker();
 }
 
 window.M3Shell = {
+  isDevEnvironment,
   syncTheme,
   syncSeedColor,
   DEFAULT_SEED_COLOR,
   setView,
+  initDevViewportSwitcher,
 };
 
 if (document.readyState === 'loading') {

@@ -129,22 +129,6 @@ m3e-form-field {
   #unlockBtn {
     width: 100%;
   }
-
-  .event-item-inner {
-    flex-direction: column;
-    align-items: stretch;
-  }
-
-  .event-info-group {
-    flex: 1 1 auto;
-    width: 100%;
-  }
-
-  .event-actions {
-    display: flex;
-    justify-content: flex-end;
-    width: 100%;
-  }
 }
 
 /* Event Builder */
@@ -251,32 +235,8 @@ m3e-list.admin-segmented-list {
   width: 100%;
 }
 
-.event-item-inner {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: var(--space-sm, 12px) var(--space-md, 16px);
-  gap: var(--space-sm, 12px);
-  flex-wrap: wrap;
-}
-
-.event-info-group {
-  display: flex;
-  align-items: center;
-  gap: var(--space-sm, 12px);
-  min-width: 0;
-  flex: 1 1 220px;
-}
-
 .event-checkbox {
   flex-shrink: 0;
-}
-
-.event-meta {
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
 }
 
 .event-title-text {
@@ -412,13 +372,6 @@ body.dev-mobile-ui .series-row {
   display: flex;
   gap: var(--space-xs, 8px);
   flex-wrap: wrap;
-}
-
-.event-edit-label {
-  font-family: var(--font-body);
-  font-size: 0.75rem;
-  font-weight: 500;
-  color: var(--md-sys-color-on-surface-variant, var(--color-muted));
 }
 
 .event-edit-actions {

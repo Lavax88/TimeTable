@@ -1,21 +1,18 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { EventsRepository, InMemoryAdapter, isExpired } = require('../api/lib/events-repository');
+const { EventsRepository, InMemoryAdapter, RepositoryError, isExpired } = require('../api/lib/events-repository');
 
 test('EventsRepository - Expiration logic (IST 13:30)', () => {
   const ev = { title: 'CS Test', date: '2026-11-11' };
 
-  // Before 13:30 IST on 2026-11-11
-  // 13:00 IST is 07:30 UTC
   const beforeExpiry = new Date('2026-11-11T13:00:00+05:30');
   assert.equal(isExpired(ev, beforeExpiry), false);
 
-  // Exactly or after 13:30 IST on 2026-11-11
   const afterExpiry = new Date('2026-11-11T13:30:00+05:30');
   assert.equal(isExpired(ev, afterExpiry), true);
 });
 
-test('EventsRepository - CRUD mutations with InMemoryAdapter', async () => {
+test('EventsRepository - CRUD mutations and optional time with InMemoryAdapter', async () => {
   const adapter = new InMemoryAdapter({
     EVENTS: [
       { title: 'Assignment 1', date: '2026-11-20', type: 'deadline', subject: 'Theory of Computation' }
@@ -26,12 +23,13 @@ test('EventsRepository - CRUD mutations with InMemoryAdapter', async () => {
   const repo = new EventsRepository(adapter);
   const now = new Date('2026-11-15T12:00:00+05:30');
 
-  // Add event
+  // Add exam with custom time
   await repo.applyMutation('add', {
-    events: [{ title: 'Series 1 Exam', date: '2026-11-25', type: 'exam', subject: 'Data Structures' }]
+    events: [{ title: 'Series 1 Exam', date: '2026-11-25', time: '13:30', type: 'exam', subject: 'Data Structures' }]
   }, now);
   let data = await repo.getData({ pruneExpired: false, referenceTime: now });
   assert.equal(data.EVENTS.length, 2);
+  assert.equal(data.EVENTS[1].time, '13:30');
 
   // Edit event
   await repo.applyMutation('edit', {
@@ -42,12 +40,12 @@ test('EventsRepository - CRUD mutations with InMemoryAdapter', async () => {
   data = await repo.getData({ pruneExpired: false, referenceTime: now });
   assert.equal(data.EVENTS.find(e => e.title === 'Assignment 1 (Extended)').date, '2026-11-22');
 
-  // Add & remove holiday
+  // Add (with deduplication) & remove holiday
+  await repo.applyMutation('add_holiday', { holidayDate: '2026-11-28' }, now);
   await repo.applyMutation('add_holiday', { holidayDate: '2026-11-28' }, now);
   data = await repo.getData({ pruneExpired: false, referenceTime: now });
   assert.deepEqual(data.HOLIDAYS, ['2026-11-28']);
 
-  // Remove holiday
   await repo.applyMutation('remove_holiday', { holidayDate: '2026-11-28' }, now);
   data = await repo.getData({ pruneExpired: false, referenceTime: now });
   assert.deepEqual(data.HOLIDAYS, []);
@@ -59,11 +57,73 @@ test('EventsRepository - CRUD mutations with InMemoryAdapter', async () => {
   }, now);
   assert.equal(delResult.success, true);
   assert.equal(delResult.data.EVENTS.length, 1);
-  data = await repo.getData({ pruneExpired: false, referenceTime: now });
-  assert.equal(data.EVENTS.length, 1);
 });
 
-test('EventsRepository - Auto-prunes expired events on getData', async () => {
+test('EventsRepository - delete_multiple, delete_series, clear_all, update_settings', async () => {
+  const adapter = new InMemoryAdapter({
+    EVENTS: [
+      { title: 'Series 1', date: '2026-12-05', type: 'exam', subject: 'TOC' },
+      { title: 'Series 1', date: '2026-12-06', type: 'exam', subject: 'DS' },
+      { title: 'Lab', date: '2026-12-07', type: 'deadline', subject: 'OOP' },
+      { title: 'Notice', date: '2026-12-08', type: 'general' },
+    ],
+    HOLIDAYS: [],
+    SETTINGS: {}
+  });
+  const repo = new EventsRepository(adapter);
+  const now = new Date('2026-12-01T10:00:00+05:30');
+
+  await repo.applyMutation('delete_series', { targetTitle: 'Series 1' }, now);
+  let data = await repo.getData({ pruneExpired: false, referenceTime: now });
+  assert.equal(data.EVENTS.length, 2);
+
+  await repo.applyMutation('delete_multiple', {
+    targets: [{ title: 'Lab', date: '2026-12-07', subject: 'OOP' }]
+  }, now);
+  data = await repo.getData({ pruneExpired: false, referenceTime: now });
+  assert.equal(data.EVENTS.length, 1);
+
+  await repo.applyMutation('update_settings', {
+    settings: { forceExamMode: true, unknownKey: 'ignored' }
+  }, now);
+  data = await repo.getData({ pruneExpired: false, referenceTime: now });
+  assert.deepEqual(data.SETTINGS, { forceExamMode: true });
+
+  await repo.applyMutation('clear_all', {}, now);
+  data = await repo.getData({ pruneExpired: false, referenceTime: now });
+  assert.equal(data.EVENTS.length, 0);
+});
+
+test('EventsRepository - Validation and typed error status codes', async () => {
+  const repo = new EventsRepository(new InMemoryAdapter());
+  const now = new Date('2026-12-01T10:00:00+05:30');
+
+  await assert.rejects(
+    () => repo.applyMutation('add', { events: [] }, now),
+    err => err instanceof RepositoryError && err.statusCode === 400
+  );
+
+  await assert.rejects(
+    () => repo.applyMutation('add', { events: [{ title: 'Bad', date: '2026-12-05', time: '25:99' }] }, now),
+    err => err instanceof RepositoryError && err.statusCode === 400
+  );
+
+  await assert.rejects(
+    () => repo.applyMutation('edit', {
+      targetTitle: 'Missing',
+      targetDate: '2026-12-05',
+      updatedEvent: { title: 'X', date: '2026-12-05' }
+    }, now),
+    err => err instanceof RepositoryError && err.statusCode === 404
+  );
+
+  await assert.rejects(
+    () => repo.applyMutation('add_holiday', { holidayDate: 'not-a-date' }, now),
+    err => err instanceof RepositoryError && err.statusCode === 400
+  );
+});
+
+test('EventsRepository - Auto-prunes expired events on getData and awaits write', async () => {
   const adapter = new InMemoryAdapter({
     EVENTS: [
       { title: 'Past Event', date: '2026-11-01', type: 'general' },
@@ -78,4 +138,5 @@ test('EventsRepository - Auto-prunes expired events on getData', async () => {
   const data = await repo.getData({ pruneExpired: true, referenceTime: now });
   assert.equal(data.EVENTS.length, 1);
   assert.equal(data.EVENTS[0].title, 'Future Event');
+  assert.equal(adapter.data.EVENTS.length, 1);
 });
