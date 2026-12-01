@@ -224,7 +224,7 @@ function createEventCard(ev) {
           </div>
           <p class="subj-name">${mainHeading}</p>
           <div class="progress-wrap">
-            <m3e-linear-progress-indicator class="m3-event-progress" value="0" max="100"></m3e-linear-progress-indicator>
+            <m3e-linear-progress-indicator class="m3-event-progress" variant="wavy" value="0" max="100"></m3e-linear-progress-indicator>
             <span class="progress-remaining num"></span>
           </div>
         </div>
@@ -509,10 +509,11 @@ async function initTimetableApp() {
       }
 
       if (day === "Saturday") {
-        const banner = document.createElement("div");
         const bannerInfo = getSaturdayBannerInfo(now);
+        const banner = document.createElement("m3e-callout");
         banner.className = bannerInfo.className;
-        banner.textContent = bannerInfo.message;
+        banner.setAttribute("variant", "secondary");
+        banner.innerHTML = `<m3e-icon slot="icon" name="info"></m3e-icon><span>${bannerInfo.message}</span>`;
         panel.appendChild(banner);
       }
 
@@ -545,7 +546,7 @@ async function initTimetableApp() {
                   ${isBreakNow ? `<span class="now-tag break-now-tag">Ongoing break</span><br>` : ""}
                   <p class="subj-name">Break</p>
                   <p class="subj-sub">${note} free</p>
-                  ${isBreakNow ? `<div class="progress-wrap"><m3e-linear-progress-indicator class="m3-period-progress" value="0" max="100"></m3e-linear-progress-indicator><span class="progress-remaining num"></span></div>` : ""}
+                  ${isBreakNow ? `<div class="progress-wrap"><m3e-linear-progress-indicator class="m3-period-progress" variant="wavy" value="0" max="100"></m3e-linear-progress-indicator><span class="progress-remaining num"></span></div>` : ""}
                 </div>
               </div>
             </div>
@@ -586,7 +587,7 @@ async function initTimetableApp() {
                 ${isNow ? `<span class="now-tag">Ongoing lecture</span><br>` : ""}
                 <p class="subj-name">${subj.name}${extraNote ? ` <span class="subj-note">(${extraNote})</span>` : ""}</p>
                 <p class="subj-sub">${subLine}</p>
-                ${isNow ? `<div class="progress-wrap"><div class="progress-track-wrap">${dividersHtml}<m3e-linear-progress-indicator class="m3-period-progress" value="0" max="100"></m3e-linear-progress-indicator></div><span class="progress-remaining num"></span></div>` : ""}
+                ${isNow ? `<div class="progress-wrap"><div class="progress-track-wrap">${dividersHtml}<m3e-linear-progress-indicator class="m3-period-progress" variant="wavy" value="0" max="100"></m3e-linear-progress-indicator></div><span class="progress-remaining num"></span></div>` : ""}
               </div>
               <span class="subj-badge" style="--chip-accent:${accent[0]}; --chip-soft:${accent[1]};">${chipLabel}</span>
             </div>
@@ -670,19 +671,27 @@ async function initTimetableApp() {
       updateContainerHeight(false);
     });
 
-    /* ---------- Swipe / live interactive touch drag to change day ---------- */
-    const swipeNav = SwipeNavigator.createSwipeNavigator({
-      containerEl: panelsEl,
-      trackEl: panelsTrack,
-      indicatorEl: null,
-      tabsEl: tabsEl,
-      getItemsCount: () => DAYS.length,
-      getCurrentIndex: () => DAYS.indexOf(currentDay),
-      onSelect: (targetIdx, animate) => {
-        selectDay(DAYS[targetIdx], animate);
-      },
-    });
-    swipeNav.mount();
+    /* ---------- M3E Swipe Gesture to change day ---------- */
+    const swipeGestureEl = document.getElementById("panelsSwipeGesture");
+    if (swipeGestureEl) {
+      let lastSwipeAt = 0;
+      swipeGestureEl.addEventListener("gesture", (e) => {
+        const detail = e.detail || {};
+        if (detail.phase && detail.phase !== "end") return;
+        const dir = detail.direction;
+        if (dir !== "left" && dir !== "right") return;
+        const nowMs = Date.now();
+        if (nowMs - lastSwipeAt < 250) return;
+        lastSwipeAt = nowMs;
+
+        const curIdx = DAYS.indexOf(currentDay);
+        if (curIdx === -1) return;
+        const nextIdx = dir === "left" ? curIdx + 1 : curIdx - 1;
+        if (nextIdx >= 0 && nextIdx < DAYS.length) {
+          selectDay(DAYS[nextIdx], true);
+        }
+      });
+    }
 
     /* ---------- Legend (Subjects View) ---------- */
     const legendEl = document.getElementById("legend");
@@ -761,9 +770,10 @@ async function initTimetableApp() {
           panel.querySelectorAll(".caution-banner:not(.holiday-banner)").forEach(el => {
             el.style.display = "none";
           });
-          const banner = document.createElement("div");
+          const banner = document.createElement("m3e-callout");
           banner.className = bannerInfo.className;
-          banner.textContent = bannerInfo.message;
+          banner.setAttribute("variant", "tertiary");
+          banner.innerHTML = `<m3e-icon slot="icon" name="event_busy"></m3e-icon><span>${bannerInfo.message}</span>`;
           panel.prepend(banner);
         }
       });
@@ -875,7 +885,7 @@ async function initTimetableApp() {
               <m3e-chip class="fac-chip" style="--chip-accent:${accent[0]}; --chip-soft:${accent[1]};">${subjData ? subjData.chipLabel : key}</m3e-chip>
             </div>
             <div class="hero-progress-row">
-              <m3e-linear-progress-indicator id="heroProgressBar" value="${state.progressPercent.toFixed(1)}" max="100"></m3e-linear-progress-indicator>
+              <m3e-linear-progress-indicator id="heroProgressBar" variant="wavy" value="${state.progressPercent.toFixed(1)}" max="100"></m3e-linear-progress-indicator>
               <span class="hero-remaining num">${remainingText}</span>
             </div>
           </div>
@@ -1242,6 +1252,7 @@ function checkExamMode() {
   document.body.classList.toggle("exam-mode", active);
 
   const banner = document.getElementById("examModeBanner");
+  const bannerText = document.getElementById("examModeBannerText");
   const content = document.getElementById("examModeContent");
   if (!banner || !content) return;
 
@@ -1251,7 +1262,12 @@ function checkExamMode() {
       : (examInfo
         ? `${examInfo.title}${examInfo.subject ? " (" + examInfo.subject + ")" : ""} is scheduled ${new Date(examInfo.date).toDateString() === getDevNow().toDateString() ? "today" : "tomorrow"}. Showing exam timetable.`
         : "Exam mode active.");
-    banner.textContent = `Exam mode · ${reason}`;
+    if (bannerText) {
+      bannerText.textContent = reason;
+    } else {
+      banner.textContent = `Exam mode · ${reason}`;
+    }
+    banner.style.display = "";
 
     const examEvents = activeExams.sort((a, b) => new Date(a.date) - new Date(b.date));
     content.innerHTML = "";
@@ -1260,6 +1276,8 @@ function checkExamMode() {
     } else {
       examEvents.forEach(ev => content.appendChild(createEventCard(ev)));
     }
+  } else {
+    banner.style.display = "none";
   }
 }
 

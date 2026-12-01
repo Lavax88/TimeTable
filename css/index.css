@@ -273,19 +273,11 @@ body.exam-mode #panels {
   display: none;
 }
 
-.exam-banner, .caution-banner {
-  padding: var(--space-sm) var(--space-md);
-  border: 1px solid var(--color-accent-2);
-  background: var(--md-sys-color-surface-container-high);
-  color: var(--md-sys-color-on-surface);
-  border-radius: var(--radius-md);
+m3e-callout.exam-banner,
+m3e-callout.caution-banner,
+m3e-callout.urgent-tasks-strip {
+  display: block;
   margin-bottom: var(--space-md);
-  font-weight: 600;
-  font-size: var(--text-xs);
-}
-
-.caution-banner.success {
-  border-color: var(--color-success);
 }
 
 /* =========================================================

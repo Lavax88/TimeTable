@@ -57,11 +57,12 @@
 <m3e-theme id="m3Theme" color="#4F46E5" motion="expressive">
   <div class="m3-shell">
     <!-- Top App Bar -->
-    <m3e-app-bar class="m3-app-bar">
+    <m3e-app-bar centered class="m3-app-bar">
       <span slot="title" id="appBarTitle">S3 CSE Timetable</span>
       <span slot="subtitle">S3 CSE · Room A409</span>
       <div slot="trailing" class="app-bar-actions">
         <m3e-icon-button id="installHeaderBtn" aria-label="Install app" title="Install app">
+          <m3e-dialog-trigger for="installBanner"></m3e-dialog-trigger>
           <span class="material-symbols-outlined">download</span>
         </m3e-icon-button>
         <m3e-icon-button id="themeToggle" aria-label="Toggle theme" title="Toggle theme">
@@ -108,7 +109,7 @@
                 On break
               </div>
               <div class="break-circle-wrap">
-                <m3e-circular-progress-indicator id="breakProgressRing" value="0" max="100"></m3e-circular-progress-indicator>
+                <m3e-circular-progress-indicator id="breakProgressRing" variant="wavy" value="0" max="100"></m3e-circular-progress-indicator>
                 <span class="break-circle-time num" id="breakOverlayTime">00:00</span>
               </div>
               <div class="break-overlay-next-wrap">
@@ -120,24 +121,27 @@
           </m3e-card>
 
           <!-- Exam Mode Banner & Content -->
-          <div id="examModeBanner" class="exam-banner" role="status"></div>
+          <m3e-callout id="examModeBanner" class="exam-banner" variant="error" role="status" style="display:none;">
+            <m3e-icon slot="icon" name="warning"></m3e-icon>
+            <span slot="label">Exam mode</span>
+            <span id="examModeBannerText"></span>
+          </m3e-callout>
           <div id="examModeContent"></div>
 
           <!-- Urgent Tasks Strip (due within 48h) -->
-          <m3e-card id="urgentTasksStrip" class="urgent-tasks-strip" variant="filled" style="display:none;">
+          <m3e-callout id="urgentTasksStrip" class="urgent-tasks-strip" variant="tertiary" style="display:none;">
+            <m3e-icon slot="icon" name="notification_important"></m3e-icon>
+            <span slot="label" id="urgentStripTitle">Upcoming within 48h</span>
             <div class="urgent-strip-inner">
-              <span class="material-symbols-outlined urgent-strip-icon" aria-hidden="true">notification_important</span>
-              <div class="urgent-strip-text">
-                <strong id="urgentStripTitle">Upcoming within 48h</strong>
-                <span id="urgentStripDetail"></span>
-              </div>
+              <span id="urgentStripDetail"></span>
               <m3e-button id="urgentViewTasksBtn" variant="tonal">View Tasks</m3e-button>
             </div>
-          </m3e-card>
+          </m3e-callout>
 
           <!-- Day Switcher Tabs & Swipeable Panels -->
           <m3e-button-group class="tabs" id="tabs" variant="connected" aria-label="Day selector"></m3e-button-group>
           <div id="panels"></div>
+          <m3e-swipe-gesture id="panelsSwipeGesture" for="panels" directions="left,right"></m3e-swipe-gesture>
         </section>
 
         <!-- VIEW 2: TASKS -->
@@ -294,11 +298,10 @@
   </m3e-dialog>
 </m3e-theme>
 
-<script src="js/client-store.js?v=37"></script>
-<script src="js/schedule-engine.js?v=37"></script>
-<script src="js/swipe-navigator.js?v=37"></script>
-<script src="js/timetable.js?v=37"></script>
-<script src="js/features.js?v=37"></script>
+<script src="js/client-store.js?v=39"></script>
+<script src="js/schedule-engine.js?v=39"></script>
+<script src="js/timetable.js?v=39"></script>
+<script src="js/features.js?v=39"></script>
 <script>
   if ('serviceWorker' in navigator) {
     let refreshing = false;

@@ -21,6 +21,8 @@ import 'https://esm.sh/@m3e/web@latest/date-input';
 import 'https://esm.sh/@m3e/web@latest/timepicker';
 import 'https://esm.sh/@m3e/web@latest/dialog';
 import 'https://esm.sh/@m3e/web@latest/list';
+import 'https://esm.sh/@m3e/web@latest/callout';
+import 'https://esm.sh/@m3e/web@latest/gestures/swipe';
 
 const THEME_COLORS = {
   dark: '#121318',
