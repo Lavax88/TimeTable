@@ -375,7 +375,12 @@ function renderEvents() {
   const container = document.getElementById("upcomingTasks");
   if (container) {
     container.innerHTML = "";
+    let seenExam = false;
     const filtered = upcoming.filter(ev => {
+      if (ev.type === "exam") {
+        if (seenExam) return false;
+        seenExam = true;
+      }
       const done = ev.type !== "exam" && isEventCompleted(ev);
       if (_taskFilter === "done") return done;
       if (_taskFilter === "tests") return ev.type === "exam" || ev.type === "test";
