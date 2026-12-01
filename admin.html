@@ -56,9 +56,11 @@
         </m3e-icon-button>
         <span slot="title">Admin Dashboard</span>
         <span slot="subtitle">KTU S3 CSE event management</span>
-        <m3e-icon-button slot="trailing" id="themeToggle" aria-label="Toggle theme">
-          <span class="material-symbols-outlined" id="themeToggleIcon" aria-hidden="true">light_mode</span>
-        </m3e-icon-button>
+        <div slot="trailing" class="app-bar-actions">
+          <m3e-icon-button id="themeToggle" aria-label="Toggle theme">
+            <span class="material-symbols-outlined" id="themeToggleIcon" aria-hidden="true">light_mode</span>
+          </m3e-icon-button>
+        </div>
       </m3e-app-bar>
 
       <main class="admin-main">

@@ -1,6 +1,14 @@
 /* ---------- Install Popup Dialog (M3 Expressive) ---------- */
 m3e-dialog.install-dialog {
-  --m3e-dialog-max-width: 400px;
+  --m3e-dialog-max-width: min(400px, calc(100vw - 32px));
+  width: calc(100vw - 32px);
+  max-width: 400px;
+  margin-inline: auto;
+}
+
+.install-actions m3e-button {
+  --m3e-button-small-container-height: 44px;
+  --m3e-button-container-height: 44px;
 }
 
 .install-dialog-body {

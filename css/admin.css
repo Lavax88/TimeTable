@@ -29,6 +29,13 @@ m3e-theme {
   border-bottom: 1px solid var(--md-sys-color-outline-variant, var(--color-rule));
 }
 
+.admin-app-bar .app-bar-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  margin-inline-start: auto;
+}
+
 .admin-main {
   width: 100%;
   max-width: 840px;
@@ -107,6 +114,21 @@ m3e-form-field {
 
 .lock-form-row .lock-password-field {
   flex: 1 1 220px;
+}
+
+#unlockBtn {
+  --m3e-button-small-container-height: 44px;
+  --m3e-button-container-height: 44px;
+}
+
+@media (max-width: 600px) {
+  .admin-card-body {
+    padding: var(--space-md, 16px);
+  }
+
+  #unlockBtn {
+    width: 100%;
+  }
 }
 
 /* Event Builder */

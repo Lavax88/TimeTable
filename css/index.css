@@ -688,6 +688,10 @@ m3e-card.card.break.now {
   display: block;
 }
 
+.legend-grid m3e-list.day-segmented-list {
+  --m3e-segmented-list-segment-gap: 8px;
+}
+
 m3e-card.legend-item {
   display: block;
   border-radius: var(--radius-md);
@@ -824,5 +828,36 @@ body.dev-mobile-ui .card-time {
 
   body:not(.dev-desktop-ui) .dev-picker-field {
     width: 100%;
+  }
+
+  body:not(.dev-desktop-ui) m3e-button.tab {
+    --m3e-button-small-leading-space: 6px;
+    --m3e-button-small-trailing-space: 6px;
+    --m3e-button-small-container-height: 44px;
+    --m3e-button-container-height: 44px;
+    font-size: 0.8125rem;
+  }
+
+  body:not(.dev-desktop-ui) .dev-btn-group {
+    max-width: 100%;
+    flex-wrap: wrap;
+    gap: var(--space-xs);
+  }
+
+  body:not(.dev-desktop-ui) .dev-panel m3e-button {
+    --m3e-button-small-leading-space: 10px;
+    --m3e-button-small-trailing-space: 10px;
+    --m3e-button-small-container-height: 44px;
+    --m3e-button-container-height: 44px;
+  }
+
+  body:not(.dev-desktop-ui) .task-filter-chips {
+    --m3e-chip-set-spacing: var(--space-xs);
+    --m3e-chip-container-height: 40px;
+  }
+
+  body:not(.dev-desktop-ui) #view-tasks .m3-section-title,
+  body:not(.dev-desktop-ui) #view-subjects .m3-section-title {
+    display: none;
   }
 }

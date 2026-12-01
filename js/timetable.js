@@ -635,6 +635,15 @@ async function initTimetableApp() {
         }
       });
 
+      const activeTab = allTabs[targetIdx];
+      if (activeTab && typeof activeTab.scrollIntoView === "function") {
+        activeTab.scrollIntoView({
+          behavior: animate ? "smooth" : "auto",
+          inline: "nearest",
+          block: "nearest",
+        });
+      }
+
       Array.from(panelsTrack.children).forEach((p, i) => {
         p.classList.toggle("active", i === targetIdx);
       });
@@ -1025,17 +1034,19 @@ async function initTimetableApp() {
       updateLiveHeroCard(t, curMinutes, isHolidayToday, breakActive, inExamMode);
 
       if (!inExamMode) {
+        const shouldHidePanels = breakActive && !breakTimetableVisible;
+        panelsEl.style.display = shouldHidePanels ? "none" : "";
         const todayPanel = panelsEl.querySelector(".day-panel.active");
         if (todayPanel) {
-          if (breakActive && !breakTimetableVisible) {
-            todayPanel.style.opacity = "0";
-            todayPanel.style.pointerEvents = "none";
-          } else {
-            todayPanel.style.opacity = "";
-            todayPanel.style.pointerEvents = "";
-          }
+          todayPanel.style.opacity = "";
+          todayPanel.style.pointerEvents = "";
+        }
+        if (!shouldHidePanels) {
+          updateContainerHeight(false);
         }
         if (!breakActive) breakTimetableVisible = false;
+      } else {
+        panelsEl.style.display = "";
       }
 
       const viewBtn = document.getElementById("breakViewTimetableBtn");
@@ -1091,6 +1102,7 @@ function setupDevDatePicker() {
       const isSelected = btn.dataset.viewport === mode;
       btn.classList.toggle("active", isSelected);
       btn.selected = isSelected;
+      btn.setAttribute("aria-checked", String(isSelected));
     });
     window.dispatchEvent(new Event("resize"));
   }
