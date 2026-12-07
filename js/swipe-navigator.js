@@ -149,12 +149,10 @@
   }) {
     let dragState = null;
     let viewAnimTimer = null;
+    let pendingViewTransition = null;
+    let isApplyingSetView = false;
 
     function clearViewPreviewStyles(curEl, nextEl) {
-      if (viewAnimTimer) {
-        clearTimeout(viewAnimTimer);
-        viewAnimTimer = null;
-      }
       [curEl, nextEl].forEach((el) => {
         if (!el) return;
         el.style.transition = '';
@@ -169,6 +167,32 @@
       });
       mainContentEl.style.overflowX = '';
       mainContentEl.style.position = '';
+    }
+
+    function clearAllViewPreviewStyles() {
+      views.forEach((name) => clearViewPreviewStyles(getViewElement(name), null));
+    }
+
+    function finalizePendingViewTransition({ applySetView = true } = {}) {
+      if (viewAnimTimer) {
+        clearTimeout(viewAnimTimer);
+        viewAnimTimer = null;
+      }
+      const pending = pendingViewTransition;
+      pendingViewTransition = null;
+      if (!pending) return;
+
+      clearViewPreviewStyles(pending.curViewEl, pending.nextViewEl);
+      clearAllViewPreviewStyles();
+
+      if (applySetView && pending.commit && typeof setView === 'function') {
+        isApplyingSetView = true;
+        try {
+          setView(views[pending.targetViewIdx]);
+        } finally {
+          isApplyingSetView = false;
+        }
+      }
     }
 
     function getActiveViewName() {
@@ -190,6 +214,9 @@
       shouldIgnore: (e) => Boolean(e.target && e.target.closest && e.target.closest('#devPanel, m3e-dialog, input, select, .tabs')),
       getContext: (e) => ({ inPanels: Boolean(e.target && e.target.closest && e.target.closest('#panels')) }),
       onMove: (dx, ctx) => {
+        if (!dragState && pendingViewTransition) {
+          finalizePendingViewTransition({ applySetView: true });
+        }
         const activeView = getActiveViewName();
         const canSwipeDays = activeView === views[0]
           && ctx && ctx.inPanels
@@ -298,20 +325,36 @@
             nextViewEl.style.transform = `translateX(${nextTargetX}px)`;
           }
 
+          finalizePendingViewTransition({ applySetView: false });
+          pendingViewTransition = { curViewEl, nextViewEl, commit, targetViewIdx };
           viewAnimTimer = setTimeout(() => {
-            clearViewPreviewStyles(curViewEl, nextViewEl);
-            if (commit && typeof setView === 'function') {
-              setView(views[targetViewIdx]);
-            }
+            finalizePendingViewTransition({ applySetView: true });
           }, swipeMs + 15);
         }
       },
     });
 
+    function onExternalViewChange() {
+      if (isApplyingSetView) return;
+      finalizePendingViewTransition({ applySetView: false });
+      if (dragState && dragState.mode === 'view') {
+        clearViewPreviewStyles(dragState.curViewEl, dragState.nextViewEl);
+        clearAllViewPreviewStyles();
+        dragState = null;
+      }
+    }
+
+    if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
+      document.addEventListener('m3shell:viewchange', onExternalViewChange);
+    }
+
     detector.mount();
     return {
       destroy: () => {
-        if (viewAnimTimer) clearTimeout(viewAnimTimer);
+        finalizePendingViewTransition({ applySetView: false });
+        if (typeof document !== 'undefined' && typeof document.removeEventListener === 'function') {
+          document.removeEventListener('m3shell:viewchange', onExternalViewChange);
+        }
         detector.destroy();
       },
     };

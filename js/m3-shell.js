@@ -408,7 +408,14 @@ function bindNavigation() {
 
   const handleNavChange = (event) => {
     const navContainer = event.currentTarget;
-    const selected = navContainer.querySelector('[data-nav-view][selected], [data-nav-view]:state(checked)');
+    let selected = null;
+    try {
+      selected = navContainer.querySelector('[data-nav-view]:state(checked)');
+    } catch (_) {}
+    if (!selected) {
+      selected = (event.target && event.target.closest && event.target.closest('[data-nav-view]'))
+        || navContainer.querySelector('[data-nav-view][selected]');
+    }
     if (selected) {
       const view = selected.getAttribute('data-nav-view');
       if (view) {

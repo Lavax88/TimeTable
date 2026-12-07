@@ -111,3 +111,70 @@ test('SwipeNavigator - attachUnifiedSwipe switches days on horizontal panel swip
   controller.destroy();
   assert.equal(mainContentEl._listeners['touchstart'].length, 0);
 });
+
+test('SwipeNavigator - rapid overlapping view swipes do not leave stale styles or override newer setView', async () => {
+  const mainContentEl = createMockElement();
+  const panelsEl = createMockElement();
+  panelsEl.style.display = 'none';
+  const panelsTrack = createMockElement();
+
+  let activeView = 'schedule';
+  const makeView = (name) => ({
+    style: {},
+    offsetWidth: 375,
+    offsetTop: 0,
+    offsetLeft: 0,
+    classList: {
+      contains: (c) => c === 'm3-view--active' && activeView === name,
+    },
+  });
+  const viewsMap = {
+    schedule: makeView('schedule'),
+    tasks: makeView('tasks'),
+    subjects: makeView('subjects'),
+  };
+
+  const setViewCalls = [];
+  const controller = SwipeNavigator.attachUnifiedSwipe({
+    mainContentEl,
+    panelsEl,
+    panelsTrack,
+    days: ['Monday', 'Tuesday'],
+    getCurrentDay: () => 'Monday',
+    selectDay: () => {},
+    getViewElement: (name) => viewsMap[name] || null,
+    setView: (name) => {
+      activeView = name;
+      setViewCalls.push(name);
+    },
+    swipeMs: 80,
+  });
+
+  const start = mainContentEl._listeners['touchstart'][0];
+  const move = mainContentEl._listeners['touchmove'][0];
+  const end = mainContentEl._listeners['touchend'][0];
+
+  // Swipe 1: schedule -> tasks
+  start({ touches: [{ clientX: 300, clientY: 100 }], target: {} });
+  move({ touches: [{ clientX: 200, clientY: 100 }] });
+  end({ changedTouches: [{ clientX: 80, clientY: 100 }] });
+
+  // Immediately start Swipe 2 while Swipe 1 animation timer is still pending!
+  start({ touches: [{ clientX: 300, clientY: 100 }], target: {} });
+  move({ touches: [{ clientX: 200, clientY: 100 }] });
+  end({ changedTouches: [{ clientX: 80, clientY: 100 }] });
+
+  // Wait for timers to settle
+  await new Promise((r) => setTimeout(r, 150));
+
+  // Should have cleanly transitioned schedule -> tasks -> subjects with no stale display/transform
+  assert.equal(activeView, 'subjects');
+  assert.deepEqual(setViewCalls, ['tasks', 'subjects']);
+  for (const name of ['schedule', 'tasks', 'subjects']) {
+    assert.equal(viewsMap[name].style.display, '', `${name} should not retain inline display`);
+    assert.equal(viewsMap[name].style.transform, '', `${name} should not retain inline transform`);
+    assert.equal(viewsMap[name].style.position, '', `${name} should not retain inline position`);
+  }
+
+  controller.destroy();
+});
