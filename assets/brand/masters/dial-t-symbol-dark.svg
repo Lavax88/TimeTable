@@ -1,8 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-labelledby="title">
-  <title id="title">TimeTable logo (on dark)</title>
-  <g id="symbol">
-    <path fill="#FFFFFF" d="M 200 128 A 14 14 0 0 1 228 128 A 100 100 0 1 1 128 28 A 14 14 0 0 1 128 56 A 72 72 0 1 0 200 128 Z"/>
-    <circle fill="#22D3EE" cx="189" cy="67" r="14"/>
-    <path fill="#FFFFFF" d="M 92 88 H 164 A 13 13 0 0 1 164 114 H 141 V 170 A 13 13 0 0 1 115 170 V 114 H 92 A 13 13 0 0 1 92 88 Z"/>
-  </g>
-</svg>
