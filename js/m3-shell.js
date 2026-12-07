@@ -510,8 +510,19 @@ function applyInitialDevViewport() {
   else if (saved === 'desktop') document.body.classList.add('dev-desktop-ui');
 }
 
+function syncDevBrandIcons() {
+  if (!isDevEnvironment()) return;
+  document.querySelectorAll('link[rel="icon"], link[rel="apple-touch-icon"]').forEach((link) => {
+    const href = link.getAttribute('href');
+    if (href && href.startsWith('icons/')) {
+      link.setAttribute('href', `icons-dev/${href.slice('icons/'.length)}`);
+    }
+  });
+}
+
 function initShell() {
   applyInitialDevViewport();
+  syncDevBrandIcons();
   syncTheme();
   bindThemeToggle();
   bindNavigation();
