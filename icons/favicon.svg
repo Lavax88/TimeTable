@@ -1,6 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-labelledby="title">
   <title id="title">TimeTable favicon</title>
-  <rect width="256" height="256" rx="56" fill="#121318"/>
   <g transform="translate(15.36, 15.36) scale(0.88)">
     <path fill="#FFFFFF" d="M 196 128 A 18 18 0 0 1 232 128 A 104 104 0 1 1 128 24 A 18 18 0 0 1 128 60 A 68 68 0 1 0 196 128 Z"/>
     <circle fill="#93C5FD" cx="189" cy="67" r="18"/>
