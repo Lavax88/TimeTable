@@ -1,4 +1,6 @@
 {
+  "buildCommand": "node scripts/vercel-build.mjs",
+  "outputDirectory": ".",
   "cleanUrls": true,
   "rewrites": [
     {
