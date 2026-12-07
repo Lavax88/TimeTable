@@ -1,0 +1,11 @@
+<svg fill="#000000" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-labelledby="title"><title>TimeTable logo</title>
+  <title id="title">TimeTable logo</title>
+  <g id="symbol">
+    <!-- 270-deg countdown ring (R_out=100, R_in=72, half-stroke=14, R_mid=86) -->
+    <path fill="#000000" d="M 200 128 A 14 14 0 0 1 228 128 A 100 100 0 1 1 128 28 A 14 14 0 0 1 128 56 A 72 72 0 1 0 200 128 Z"/>
+    <!-- Live marker dot at 1:30 -->
+    <circle fill="#000000" cx="189" cy="67" r="14"/>
+    <!-- Bold geometric T -->
+    <path fill="#000000" d="M 92 88 H 164 A 13 13 0 0 1 164 114 H 141 V 170 A 13 13 0 0 1 115 170 V 114 H 92 A 13 13 0 0 1 92 88 Z"/>
+  </g>
+</svg>

@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256"><title>TimeTable logo</title><rect width="256" height="256" rx="57.6" fill="#121318"/><g transform="translate(30.34 30.34) scale(0.763)" fill="#ffffff">
+  <title id="title">TimeTable logo (small-size cut)</title>
+  <g id="symbol">
+    <!-- Thicker ring (R_out=104, R_in=68, half-stroke=18) for 16px-32px legibility -->
+    <path fill="#ffffff" d="M 196 128 A 18 18 0 0 1 232 128 A 104 104 0 1 1 128 24 A 18 18 0 0 1 128 60 A 68 68 0 1 0 196 128 Z"/>
+    <!-- Larger live dot at 1:30 -->
+    <circle fill="#ffffff" cx="189" cy="67" r="18"/>
+    <!-- Bolder T -->
+    <path fill="#ffffff" d="M 90 86 H 166 A 15 15 0 0 1 166 116 H 143 V 170 A 15 15 0 0 1 113 170 V 116 H 90 A 15 15 0 0 1 90 86 Z"/>
+  </g>
+</g></svg>
