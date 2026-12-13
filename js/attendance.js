@@ -315,13 +315,31 @@ function renderDailyLogger() {
       btn.addEventListener('click', (e) => {
         e.stopPropagation();
         const chosen = btn.dataset.status;
-        if (currentMark === chosen) {
-          store.clearAttendanceRecord(p.slotKey);
+        const latestMark = store.getAttendanceRecords()[p.slotKey] || '';
+        const nextMark = latestMark === chosen ? '' : chosen;
+
+        if (nextMark) {
+          store.setAttendanceRecord(p.slotKey, nextMark);
         } else {
-          store.setAttendanceRecord(p.slotKey, chosen);
+          store.clearAttendanceRecord(p.slotKey);
         }
+
+        // Update only this row's buttons in place so M3E animations stay smooth with zero flash
+        item.querySelectorAll('.att-status-m3').forEach((other) => {
+          const isActive = other.dataset.status === nextMark;
+          other.classList.toggle('is-active', isActive);
+          other.setAttribute('variant', isActive ? 'filled' : 'outlined');
+          other.variant = isActive ? 'filled' : 'outlined';
+          if (isActive) {
+            other.setAttribute('selected', '');
+            other.selected = true;
+          } else {
+            other.removeAttribute('selected');
+            other.selected = false;
+          }
+        });
+
         renderStatsAndGrid();
-        renderDailyLogger();
       });
     });
 
