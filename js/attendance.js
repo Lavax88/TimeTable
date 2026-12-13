@@ -18,7 +18,8 @@ let _data = {
 };
 
 let _selectedDate = '';
-let _activeSubSlotKey = '';
+let _activeSubPeriod = null;
+let _onboardingPromptShown = false;
 
 function escapeHtml(str) {
   if (str === null || str === undefined) return '';
@@ -88,15 +89,20 @@ function closeDialog(id) {
 }
 
 function renderOnboardingAndHeader() {
-  const { isOnboarded, profile, threshold } = getProfileAndThreshold();
-  const onboarding = document.getElementById('attOnboardingCard');
+  const { profile, threshold } = getProfileAndThreshold();
   const profileBtn = document.getElementById('attProfileBtn');
-
-  if (onboarding) {
-    onboarding.style.display = isOnboarded ? 'none' : '';
-  }
   if (profileBtn) {
-    profileBtn.textContent = profile === 'girls' ? `Girls · ${threshold}%` : `Boys · ${threshold}%`;
+    profileBtn.textContent = profile === 'girls' ? `Female · ${threshold}%` : `Male · ${threshold}%`;
+  }
+}
+
+function maybeShowOnboardingPopup() {
+  if (_onboardingPromptShown) return;
+  const view = document.getElementById('view-attendance');
+  if (!view || !view.classList.contains('m3-view--active')) return;
+  if (store.getAttendanceProfile() === null) {
+    _onboardingPromptShown = true;
+    openDialog('attOnboardingDialog');
   }
 }
 
@@ -239,15 +245,22 @@ function renderDailyLogger() {
 
   periods.forEach((p) => {
     const currentMark = records[p.slotKey] || '';
+    const hasHourSubs = Array.isArray(p.hourSubjects) && p.hourSubjects.length > 0;
     const effSubj = _data.subjects[p.effectiveSubject];
-    const effName = p.isCancelled ? 'Cancelled (No Class)' : (effSubj ? effSubj.name : p.effectiveSubject);
+    const effName = p.isCancelled
+      ? 'Cancelled (No Class)'
+      : (hasHourSubs
+        ? p.hourSubjects.map(k => (k === AE.CANCELLED_KEY ? 'Free' : k)).join(' / ')
+        : (effSubj ? effSubj.name : p.effectiveSubject));
 
     const badges = [];
-    if (p.weight > 1) badges.push(`<span class="att-mini-badge num">${p.weight}h</span>`);
     if (p.isRemedial) badges.push('<span class="att-mini-badge att-mini-badge--remedial">Remedial</span>');
     if (p.isSubstituted) {
       const src = p.subSource === 'local' ? 'Personal' : 'Admin';
-      badges.push(`<span class="att-mini-badge att-mini-badge--sub">Sub (${src}): ${escapeHtml(p.originalSubject)} → ${escapeHtml(p.effectiveSubject)}</span>`);
+      const subTarget = hasHourSubs
+        ? p.hourSubjects.map(k => (k === AE.CANCELLED_KEY ? 'Free' : k)).join('/')
+        : p.effectiveSubject;
+      badges.push(`<span class="att-mini-badge att-mini-badge--sub">Sub (${src}): ${escapeHtml(p.originalSubject)} → ${escapeHtml(subTarget)}</span>`);
     }
 
     const item = document.createElement('m3e-list-item');
@@ -318,36 +331,74 @@ function renderDailyLogger() {
   });
 }
 
+function populateM3SubjectSelect(sel, selectedValue) {
+  if (!sel) return;
+  sel.innerHTML = '';
+  const tracked = AE.getTrackedSubjects(_data.subjects);
+  for (const [key, details] of Object.entries(tracked)) {
+    const opt = document.createElement('m3e-option');
+    opt.setAttribute('value', key);
+    opt.textContent = `${key} — ${details.name}`;
+    if (key === selectedValue) opt.setAttribute('selected', '');
+    sel.appendChild(opt);
+  }
+  const cancelOpt = document.createElement('m3e-option');
+  cancelOpt.setAttribute('value', AE.CANCELLED_KEY);
+  cancelOpt.textContent = 'CANCELLED (No Class)';
+  if (selectedValue === AE.CANCELLED_KEY) cancelOpt.setAttribute('selected', '');
+  sel.appendChild(cancelOpt);
+  sel.value = selectedValue;
+  const field = sel.closest && sel.closest('m3e-form-field');
+  if (field && typeof field.notifyControlStateChange === 'function') {
+    field.notifyControlStateChange();
+  }
+}
+
 function openSubDialog(period) {
-  _activeSubSlotKey = period.slotKey;
+  _activeSubPeriod = period;
   const info = document.getElementById('attSubDialogInfo');
+  const singleWrap = document.getElementById('attSubSingleWrap');
+  const hoursWrap = document.getElementById('attSubHoursWrap');
   const sel = document.getElementById('attSubSubjectSelect');
   const noteInput = document.getElementById('attSubNoteInput');
 
+  const isMultiHour = period.weight > 1;
   if (info) {
-    info.textContent = `${period.date} · ${SE.fmt(period.start)}–${SE.fmt(period.end)} (Scheduled: ${period.originalSubject}). Local override takes priority over admin substitutions.`;
+    info.textContent = isMultiHour
+      ? `${period.date} · ${SE.fmt(period.start)}–${SE.fmt(period.end)} (${period.originalSubject}). Set a subject for each hour if substituted separately.`
+      : `${period.date} · ${SE.fmt(period.start)}–${SE.fmt(period.end)} (Scheduled: ${period.originalSubject}). Local override takes priority over admin substitutions.`;
   }
-  if (sel) {
-    sel.innerHTML = '';
-    const tracked = AE.getTrackedSubjects(_data.subjects);
-    for (const [key, details] of Object.entries(tracked)) {
-      const opt = document.createElement('m3e-option');
-      opt.setAttribute('value', key);
-      opt.textContent = `${key} — ${details.name}`;
-      if (key === period.effectiveSubject) opt.setAttribute('selected', '');
-      sel.appendChild(opt);
-    }
-    const cancelOpt = document.createElement('m3e-option');
-    cancelOpt.setAttribute('value', AE.CANCELLED_KEY);
-    cancelOpt.textContent = 'CANCELLED (No Class)';
-    if (period.effectiveSubject === AE.CANCELLED_KEY) cancelOpt.setAttribute('selected', '');
-    sel.appendChild(cancelOpt);
-    sel.value = period.effectiveSubject;
-    const field = sel.closest && sel.closest('m3e-form-field');
-    if (field && typeof field.notifyControlStateChange === 'function') {
-      field.notifyControlStateChange();
+
+  if (singleWrap && hoursWrap) {
+    if (isMultiHour) {
+      singleWrap.style.display = 'none';
+      hoursWrap.style.display = 'flex';
+      hoursWrap.innerHTML = '';
+      for (let i = 0; i < period.weight; i++) {
+        const currentHourSubj = Array.isArray(period.hourSubjects) && period.hourSubjects[i]
+          ? period.hourSubjects[i]
+          : period.effectiveSubject;
+        const field = document.createElement('m3e-form-field');
+        field.setAttribute('variant', 'outlined');
+        field.setAttribute('hide-subscript', 'always');
+        const label = document.createElement('label');
+        label.setAttribute('slot', 'label');
+        label.textContent = `Hour ${i + 1}`;
+        const hSel = document.createElement('m3e-select');
+        hSel.className = 'att-sub-hour-select';
+        hSel.dataset.hourIndex = String(i);
+        field.appendChild(label);
+        field.appendChild(hSel);
+        hoursWrap.appendChild(field);
+        populateM3SubjectSelect(hSel, currentHourSubj);
+      }
+    } else {
+      singleWrap.style.display = '';
+      hoursWrap.style.display = 'none';
+      populateM3SubjectSelect(sel, period.effectiveSubject);
     }
   }
+
   if (noteInput) {
     const existingLocal = store.getLocalSubstitutions()[period.slotKey];
     noteInput.value = (existingLocal && existingLocal.note) || '';
@@ -397,12 +448,14 @@ function bindEvents() {
   if (chooseBoys) {
     chooseBoys.addEventListener('click', () => {
       store.setAttendanceProfile('boys');
+      closeDialog('attOnboardingDialog');
       renderAll();
     });
   }
   if (chooseGirls) {
     chooseGirls.addEventListener('click', () => {
       store.setAttendanceProfile('girls');
+      closeDialog('attOnboardingDialog');
       renderAll();
     });
   }
@@ -496,11 +549,24 @@ function bindEvents() {
     subSave.addEventListener('click', () => {
       const sel = document.getElementById('attSubSubjectSelect');
       const noteInput = document.getElementById('attSubNoteInput');
-      if (_activeSubSlotKey && sel && sel.value) {
-        store.setLocalSubstitution(_activeSubSlotKey, {
-          actualSubject: sel.value,
-          note: noteInput ? noteInput.value.trim() : '',
-        });
+      const note = noteInput ? noteInput.value.trim() : '';
+      if (_activeSubPeriod) {
+        if (_activeSubPeriod.weight > 1) {
+          const hourSubjects = [];
+          document.querySelectorAll('#attSubHoursWrap .att-sub-hour-select').forEach((hSel) => {
+            hourSubjects.push(hSel.value || _activeSubPeriod.originalSubject);
+          });
+          store.setLocalSubstitution(_activeSubPeriod.slotKey, {
+            hourSubjects,
+            actualSubject: hourSubjects[0],
+            note,
+          });
+        } else if (sel && sel.value) {
+          store.setLocalSubstitution(_activeSubPeriod.slotKey, {
+            actualSubject: sel.value,
+            note,
+          });
+        }
       }
       closeDialog('attSubDialog');
       renderAll();
@@ -508,8 +574,8 @@ function bindEvents() {
   }
   if (subClear) {
     subClear.addEventListener('click', () => {
-      if (_activeSubSlotKey) {
-        store.clearLocalSubstitution(_activeSubSlotKey);
+      if (_activeSubPeriod) {
+        store.clearLocalSubstitution(_activeSubPeriod.slotKey);
       }
       closeDialog('attSubDialog');
       renderAll();
@@ -581,6 +647,13 @@ function bindEvents() {
       renderAll();
     }
   });
+
+  // Trigger first-visit Male/Female popup when Attendance view becomes active
+  const attView = document.getElementById('view-attendance');
+  if (attView && typeof MutationObserver === 'function') {
+    const obs = new MutationObserver(() => maybeShowOnboardingPopup());
+    obs.observe(attView, { attributes: true, attributeFilter: ['class'] });
+  }
 }
 
 function init() {
@@ -590,6 +663,7 @@ function init() {
   }
   bindEvents();
   renderAll();
+  maybeShowOnboardingPopup();
 }
 
 init();

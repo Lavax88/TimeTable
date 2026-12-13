@@ -74,7 +74,8 @@
       if (!item || !item.date || !item.startTime) continue;
       const key = makeSlotKey(item.date, item.startTime);
       map[key] = {
-        actualSubject: item.actualSubject,
+        actualSubject: item.actualSubject || '',
+        hourSubjects: Array.isArray(item.hourSubjects) ? item.hourSubjects : null,
         note: item.note || '',
       };
     }
@@ -145,25 +146,39 @@
     const slotKey = makeSlotKey(dateStr, period.start);
     const localSub = localSubsMap && localSubsMap[slotKey];
     const adminSub = adminSubsMap && adminSubsMap[slotKey];
+    const weight = Number(period.weight) > 0 ? Number(period.weight) : 1;
 
     let effectiveSubject = period.subject;
+    let hourSubjects = null;
     let isSubstituted = false;
     let subSource = null;
     let subNote = period.note || '';
 
-    if (localSub && localSub.actualSubject) {
-      effectiveSubject = localSub.actualSubject;
-      isSubstituted = effectiveSubject !== period.subject;
-      subSource = 'local';
-      subNote = localSub.note || subNote;
-    } else if (adminSub && adminSub.actualSubject) {
-      effectiveSubject = adminSub.actualSubject;
-      isSubstituted = effectiveSubject !== period.subject;
-      subSource = 'admin';
-      subNote = adminSub.note || subNote;
+    const activeSub = (localSub && (localSub.actualSubject || (Array.isArray(localSub.hourSubjects) && localSub.hourSubjects.length > 0)))
+      ? { sub: localSub, source: 'local' }
+      : (adminSub && (adminSub.actualSubject || (Array.isArray(adminSub.hourSubjects) && adminSub.hourSubjects.length > 0)))
+        ? { sub: adminSub, source: 'admin' }
+        : null;
+
+    if (activeSub) {
+      subSource = activeSub.source;
+      subNote = activeSub.sub.note || subNote;
+      if (Array.isArray(activeSub.sub.hourSubjects) && activeSub.sub.hourSubjects.length > 0) {
+        hourSubjects = activeSub.sub.hourSubjects.slice(0, weight).map(s => (s && String(s).trim()) ? String(s).trim() : period.subject);
+        while (hourSubjects.length < weight) {
+          hourSubjects.push(period.subject);
+        }
+        effectiveSubject = hourSubjects[0];
+        isSubstituted = hourSubjects.some(s => s !== period.subject);
+      } else if (activeSub.sub.actualSubject) {
+        effectiveSubject = activeSub.sub.actualSubject;
+        isSubstituted = effectiveSubject !== period.subject;
+      }
     }
 
-    const isCancelled = effectiveSubject === CANCELLED_KEY;
+    const isCancelled = hourSubjects
+      ? hourSubjects.every(s => s === CANCELLED_KEY)
+      : effectiveSubject === CANCELLED_KEY;
 
     return {
       slotKey,
@@ -172,7 +187,8 @@
       end: period.end,
       originalSubject: period.subject,
       effectiveSubject,
-      weight: Number(period.weight) > 0 ? Number(period.weight) : 1,
+      hourSubjects,
+      weight,
       isRemedial: Boolean(period.isRemedial),
       isSubstituted,
       subSource,
@@ -189,8 +205,9 @@
     const resolved = [];
     for (const p of raw) {
       const r = resolvePeriodForDate(p, dateStr, adminSubsMap, localSubsMap);
-      // Show period if it's originally tracked, or substituted to a tracked subject, or cancelled from a tracked subject.
-      if (isTrackedSubject(r.effectiveSubject) || isTrackedSubject(r.originalSubject)) {
+      const hasTrackedHour = Array.isArray(r.hourSubjects) && r.hourSubjects.some(isTrackedSubject);
+      // Show period if it's originally tracked, substituted to a tracked subject, or cancelled from a tracked subject.
+      if (isTrackedSubject(r.effectiveSubject) || hasTrackedHour || isTrackedSubject(r.originalSubject)) {
         resolved.push(r);
       }
     }
@@ -321,22 +338,27 @@
         if (!rawPeriod) continue;
 
         const resolved = resolvePeriodForDate(rawPeriod, dateStr, adminSubsMap, localSubsMap);
-        if (resolved.isCancelled || !isTrackedSubject(resolved.effectiveSubject)) continue;
+        if (resolved.isCancelled) continue;
 
-        const bucket = accum[resolved.effectiveSubject];
-        if (!bucket) continue;
+        const allocations = Array.isArray(resolved.hourSubjects)
+          ? resolved.hourSubjects.map(subj => ({ subject: subj, weight: 1 }))
+          : [{ subject: resolved.effectiveSubject, weight: resolved.weight }];
 
-        const weight = resolved.weight;
-        if (mark === STATUS.PRESENT) {
-          bucket.attended += weight;
-          bucket.total += weight;
-        } else if (mark === STATUS.DUTY_LEAVE) {
-          bucket.attended += weight;
-          bucket.total += weight;
-          bucket.dutyLeaveHours += weight;
-        } else if (mark === STATUS.ABSENT) {
-          bucket.total += weight;
-          bucket.absentHours += weight;
+        for (const alloc of allocations) {
+          if (alloc.subject === CANCELLED_KEY || !isTrackedSubject(alloc.subject)) continue;
+          const bucket = accum[alloc.subject];
+          if (!bucket) continue;
+          if (mark === STATUS.PRESENT) {
+            bucket.attended += alloc.weight;
+            bucket.total += alloc.weight;
+          } else if (mark === STATUS.DUTY_LEAVE) {
+            bucket.attended += alloc.weight;
+            bucket.total += alloc.weight;
+            bucket.dutyLeaveHours += alloc.weight;
+          } else if (mark === STATUS.ABSENT) {
+            bucket.total += alloc.weight;
+            bucket.absentHours += alloc.weight;
+          }
         }
       }
     }

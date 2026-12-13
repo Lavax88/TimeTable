@@ -260,8 +260,16 @@
   function setLocalSubstitution(slotKey, subObj) {
     if (!slotKey) return;
     const subs = getLocalSubstitutions();
-    if (!subObj || !subObj.actualSubject) {
+    const hasHourSubs = subObj && Array.isArray(subObj.hourSubjects) && subObj.hourSubjects.length > 0;
+    const hasActual = subObj && typeof subObj.actualSubject === 'string' && subObj.actualSubject.trim();
+    if (!subObj || (!hasActual && !hasHourSubs)) {
       delete subs[slotKey];
+    } else if (hasHourSubs) {
+      subs[slotKey] = {
+        hourSubjects: subObj.hourSubjects.map(s => String(s || '').trim()).filter(Boolean),
+        actualSubject: String(subObj.hourSubjects[0] || '').trim(),
+        note: subObj.note ? String(subObj.note).trim().slice(0, 120) : '',
+      };
     } else {
       subs[slotKey] = {
         actualSubject: String(subObj.actualSubject).trim(),

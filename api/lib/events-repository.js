@@ -67,6 +67,9 @@ function normalizeSubstitutionInput(raw) {
   const date = typeof raw.date === 'string' ? raw.date.trim() : '';
   const startTime = typeof raw.startTime === 'string' ? raw.startTime.trim() : '';
   const actualSubject = typeof raw.actualSubject === 'string' ? raw.actualSubject.trim() : '';
+  const hourSubjects = Array.isArray(raw.hourSubjects)
+    ? raw.hourSubjects.map(s => (typeof s === 'string' ? s.trim() : '')).filter(Boolean)
+    : null;
   const note = typeof raw.note === 'string' ? raw.note.trim().slice(0, 120) : '';
 
   if (!ScheduleEngine.isValidDateKey(date)) {
@@ -75,11 +78,16 @@ function normalizeSubstitutionInput(raw) {
   if (!ScheduleEngine.isValidTimeKey(startTime)) {
     throw new RepositoryError('Substitution startTime must be in HH:MM (24-hour) format.', 400);
   }
-  if (!actualSubject) {
-    throw new RepositoryError('Substitution requires an actualSubject (or CANCELLED).', 400);
+  if (!actualSubject && (!hourSubjects || hourSubjects.length === 0)) {
+    throw new RepositoryError('Substitution requires an actualSubject (or hourSubjects / CANCELLED).', 400);
   }
 
-  const out = { date, startTime, actualSubject };
+  const out = {
+    date,
+    startTime,
+    actualSubject: actualSubject || hourSubjects[0],
+  };
+  if (hourSubjects && hourSubjects.length > 0) out.hourSubjects = hourSubjects;
   if (note) out.note = note;
   return out;
 }

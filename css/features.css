@@ -185,6 +185,46 @@ m3e-dialog.color-dialog {
   gap: 2px;
 }
 
+.att-action-dock {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: var(--space-md);
+  padding: 8px 12px;
+  border-radius: 999px;
+  background: var(--md-sys-color-surface-container-high);
+  border: 1px solid var(--md-sys-color-outline-variant);
+}
+
+.att-action-dock-icons {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.att-sub-hours-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+@media (max-width: 767px) {
+  #view-attendance {
+    padding-bottom: 72px;
+  }
+
+  .att-action-dock {
+    position: fixed;
+    left: 12px;
+    right: 12px;
+    bottom: calc(var(--nav-bar-height) + env(safe-area-inset-bottom, 0px) + 10px);
+    z-index: 25;
+    margin-top: 0;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
+  }
+}
+
 .att-sub-tabs {
   display: block;
   margin-bottom: var(--space-md);
@@ -503,7 +543,7 @@ m3e-dialog.color-dialog {
 .att-day-segmented-list {
   display: flex;
   flex-direction: column;
-  --m3e-list-item-container-color: var(--md-sys-color-surface-container);
+  margin-top: 6px;
 }
 
 .att-period-item--cancelled {

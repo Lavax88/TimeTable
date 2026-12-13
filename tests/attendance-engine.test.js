@@ -169,3 +169,24 @@ test('AttendanceEngine - validates backup import payload', () => {
   assert.equal(ok.summary.localSubCount, 1);
   assert.equal(ok.summary.offsetCount, 1);
 });
+
+test('AttendanceEngine - per-hour lab substitution splits 3-hour lab across 3 different subjects', () => {
+  const dateStr = '2026-12-14'; // Monday: 10:50 DBMSLAB (weight 3)
+  const records = { [`${dateStr}|10:50`]: 'P' };
+  const adminSubs = [
+    { date: dateStr, startTime: '10:50', hourSubjects: ['OS', 'COA', 'MAT'], note: '3 different faculties' },
+  ];
+
+  const stats = AE.computeSubjectStats({
+    subjects: data.SUBJECTS,
+    schedule: data.SCHEDULE,
+    records,
+    adminSubs,
+    thresholdPercent: 75,
+  });
+  const byKey = k => stats.subjects.find(s => s.key === k);
+  assert.equal(byKey('DBMSLAB').total, 0);
+  assert.equal(byKey('OS').attended, 1);
+  assert.equal(byKey('COA').attended, 1);
+  assert.equal(byKey('MAT').attended, 1);
+});

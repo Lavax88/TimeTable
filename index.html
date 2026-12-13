@@ -136,39 +136,6 @@
 
         <!-- VIEW 2: ATTENDANCE -->
         <section id="view-attendance" class="m3-view" aria-label="Attendance tracker">
-          <div class="m3-section-header att-header-row">
-            <div>
-              <h2 class="m3-section-title">Attendance</h2>
-              <p class="m3-section-sub">Track per-subject eligibility &amp; substitution lectures</p>
-            </div>
-            <div class="att-header-actions">
-              <m3e-button id="attProfileBtn" variant="tonal" aria-label="Switch eligibility threshold">Boys · 75%</m3e-button>
-              <m3e-icon-button id="attOffsetsBtn" aria-label="Starting offsets" title="Starting offsets">
-                <span class="material-symbols-outlined" aria-hidden="true">tune</span>
-              </m3e-icon-button>
-              <m3e-icon-button id="attBackupBtn" aria-label="Export or import backup" title="Export / Import">
-                <span class="material-symbols-outlined" aria-hidden="true">import_export</span>
-              </m3e-icon-button>
-            </div>
-          </div>
-
-          <!-- First-visit threshold prompt -->
-          <m3e-card id="attOnboardingCard" class="att-onboarding-card" variant="elevated" style="display:none;">
-            <div class="att-onboarding-inner">
-              <div class="att-onboarding-icon-wrap">
-                <span class="material-symbols-outlined" aria-hidden="true">verified</span>
-              </div>
-              <div class="att-onboarding-copy">
-                <h3 class="att-onboarding-title">Choose your syllabus threshold</h3>
-                <p class="att-onboarding-sub">KTU requires minimum attendance per subject to be eligible for examinations. You can switch anytime.</p>
-                <div class="att-onboarding-actions">
-                  <m3e-button id="attChooseBoysBtn" variant="filled">Boys · 75% min</m3e-button>
-                  <m3e-button id="attChooseGirlsBtn" variant="tonal">Girls · 73% min</m3e-button>
-                </div>
-              </div>
-            </div>
-          </m3e-card>
-
           <!-- Sub-navigation tabs: Track vs Progress -->
           <m3e-tabs id="attSubTabs" class="att-sub-tabs" variant="primary" stretch>
             <m3e-tab for="attPanelTrack" selected>
@@ -181,34 +148,30 @@
             </m3e-tab>
 
             <m3e-tab-panel slot="panel" id="attPanelTrack" class="att-tab-panel">
-              <!-- Daily attendance logger -->
-              <m3e-card class="att-logger-card" variant="filled">
-                <div class="att-logger-inner">
-                  <div class="att-logger-head">
-                    <div class="att-date-nav">
-                      <m3e-icon-button id="attPrevDayBtn" aria-label="Previous day">
-                        <span class="material-symbols-outlined" aria-hidden="true">chevron_left</span>
-                      </m3e-icon-button>
-                      <m3e-form-field variant="outlined" class="att-date-field" hide-subscript="always">
-                        <label slot="label" for="attDateInput">Date</label>
-                        <input type="date" id="attDateInput" aria-label="Attendance date">
-                      </m3e-form-field>
-                      <m3e-icon-button id="attNextDayBtn" aria-label="Next day">
-                        <span class="material-symbols-outlined" aria-hidden="true">chevron_right</span>
-                      </m3e-icon-button>
-                    </div>
-                    <div class="att-logger-actions">
-                      <m3e-button id="attTodayBtn" variant="text">Today</m3e-button>
-                      <m3e-button id="attMarkAllPresentBtn" variant="filled">
-                        <span slot="icon" class="material-symbols-outlined" aria-hidden="true">done_all</span>
-                        Mark all present
-                      </m3e-button>
-                    </div>
-                  </div>
-                  <div id="attDayMeta" class="att-day-meta"></div>
-                  <m3e-list id="attDayPeriods" variant="segmented" class="att-day-segmented-list"></m3e-list>
+              <!-- Daily attendance controls directly on page surface (matches Schedule separation) -->
+              <div class="att-logger-head">
+                <div class="att-date-nav">
+                  <m3e-icon-button id="attPrevDayBtn" aria-label="Previous day">
+                    <span class="material-symbols-outlined" aria-hidden="true">chevron_left</span>
+                  </m3e-icon-button>
+                  <m3e-form-field variant="outlined" class="att-date-field" hide-subscript="always">
+                    <label slot="label" for="attDateInput">Date</label>
+                    <input type="date" id="attDateInput" aria-label="Attendance date">
+                  </m3e-form-field>
+                  <m3e-icon-button id="attNextDayBtn" aria-label="Next day">
+                    <span class="material-symbols-outlined" aria-hidden="true">chevron_right</span>
+                  </m3e-icon-button>
                 </div>
-              </m3e-card>
+                <div class="att-logger-actions">
+                  <m3e-button id="attTodayBtn" variant="text">Today</m3e-button>
+                  <m3e-button id="attMarkAllPresentBtn" variant="filled">
+                    <span slot="icon" class="material-symbols-outlined" aria-hidden="true">done_all</span>
+                    Mark all present
+                  </m3e-button>
+                </div>
+              </div>
+              <div id="attDayMeta" class="att-day-meta"></div>
+              <m3e-list id="attDayPeriods" variant="segmented" class="day-segmented-list att-day-segmented-list"></m3e-list>
             </m3e-tab-panel>
 
             <m3e-tab-panel slot="panel" id="attPanelProgress" class="att-tab-panel">
@@ -234,6 +197,19 @@
               <div id="attSubjectsGrid" class="att-subjects-grid"></div>
             </m3e-tab-panel>
           </m3e-tabs>
+
+          <!-- Attendance quick actions (inline at bottom on desktop, docked above bottom navbar on mobile) -->
+          <div class="att-action-dock" role="toolbar" aria-label="Attendance settings">
+            <m3e-button id="attProfileBtn" variant="tonal" aria-label="Switch eligibility threshold">Boys · 75%</m3e-button>
+            <div class="att-action-dock-icons">
+              <m3e-icon-button id="attOffsetsBtn" aria-label="Starting offsets" title="Starting offsets">
+                <span class="material-symbols-outlined" aria-hidden="true">tune</span>
+              </m3e-icon-button>
+              <m3e-icon-button id="attBackupBtn" aria-label="Export or import backup" title="Export / Import">
+                <span class="material-symbols-outlined" aria-hidden="true">import_export</span>
+              </m3e-icon-button>
+            </div>
+          </div>
         </section>
 
         <!-- VIEW 3: TASKS -->
@@ -389,6 +365,18 @@
     </div>
   </m3e-dialog>
 
+  <!-- Attendance: First-visit Male / Female Threshold Popup -->
+  <m3e-dialog id="attOnboardingDialog" class="att-dialog">
+    <span slot="header">Select Eligibility Threshold</span>
+    <div class="att-dialog-body">
+      <p class="color-dialog-hint">Per KTU syllabus, exam eligibility requires 75% attendance for male students and 73% for female students in each subject. You can switch anytime.</p>
+      <div class="att-onboarding-actions">
+        <m3e-button id="attChooseBoysBtn" variant="filled">Male · 75% min</m3e-button>
+        <m3e-button id="attChooseGirlsBtn" variant="tonal">Female · 73% min</m3e-button>
+      </div>
+    </div>
+  </m3e-dialog>
+
   <!-- Attendance: Starting Offsets Dialog -->
   <m3e-dialog id="attOffsetsDialog" class="att-dialog" dismissible>
     <span slot="header">Starting Offsets</span>
@@ -407,10 +395,13 @@
     <span slot="header">Substitute Lecture</span>
     <div class="att-dialog-body">
       <p class="color-dialog-hint" id="attSubDialogInfo">Override this period locally on your device.</p>
-      <m3e-form-field variant="outlined" hide-subscript="always">
-        <label slot="label" for="attSubSubjectSelect">Actual subject</label>
-        <m3e-select id="attSubSubjectSelect"></m3e-select>
-      </m3e-form-field>
+      <div id="attSubSingleWrap">
+        <m3e-form-field variant="outlined" hide-subscript="always">
+          <label slot="label" for="attSubSubjectSelect">Actual subject</label>
+          <m3e-select id="attSubSubjectSelect"></m3e-select>
+        </m3e-form-field>
+      </div>
+      <div id="attSubHoursWrap" class="att-sub-hours-wrap" style="display:none;"></div>
       <m3e-form-field variant="outlined" hide-subscript="always">
         <label slot="label" for="attSubNoteInput">Note (optional)</label>
         <input type="text" id="attSubNoteInput" maxlength="120" placeholder="e.g. Faculty exchange">
