@@ -389,38 +389,10 @@ async function initTimetableApp() {
     panelsTrack.className = 'panels-track';
     panelsEl.appendChild(panelsTrack);
 
-    WEEK_DAYS.forEach((day) => {
-      const isToday = day === nowDayName;
-      const classDay = isClassDay(day, now, _holidays);
-
-      const btn = document.createElement('m3e-button');
-      btn.setAttribute('variant', 'tonal');
-      btn.setAttribute('toggle', '');
-      btn.className = 'tab' + (isToday ? ' today' : '');
-      btn.dataset.day = day;
-      btn.setAttribute('aria-label', day);
-      btn.textContent = day.slice(0, 3);
-
-      btn.addEventListener('beforeinput', (e) => {
-        if (btn.classList.contains('active')) e.preventDefault();
-      });
-      btn.addEventListener('click', () => selectDay(day));
-      tabsEl.appendChild(btn);
-
-      const panel = document.createElement('div');
-      panel.className = 'day-panel';
-      panel.dataset.day = day;
-
-      if (day === 'Saturday') {
-        const bannerInfo = getSaturdayBannerInfo(now);
-        const banner = document.createElement('m3e-callout');
-        banner.className = bannerInfo.variant === 'success' ? 'caution-banner success' : 'caution-banner';
-        banner.setAttribute('variant', 'secondary');
-        banner.innerHTML = `<m3e-icon slot="icon" name="info"></m3e-icon><span>${escapeHtml(bannerInfo.message)}</span>`;
-        panel.appendChild(banner);
-      }
-
-      const panelDateObj = getDateForWeekDay(day, now);
+    function buildPeriodListForDay(day, nowDate) {
+      const classDay = isClassDay(day, nowDate, _holidays);
+      const nowMinutes = nowDate.getHours() * 60 + nowDate.getMinutes();
+      const panelDateObj = getDateForWeekDay(day, nowDate);
       const panelDateKey = panelDateObj ? formatDateKey(panelDateObj) : '';
       const dayRemedials = panelDateKey ? _remedials.filter(r => r && r.date === panelDateKey) : [];
       const basePeriods = _SCHEDULE[day] || [];
@@ -428,9 +400,7 @@ async function initTimetableApp() {
         ? window.AttendanceEngine.mergeRemedialsIntoSchedulePeriods(basePeriods, dayRemedials)
         : basePeriods;
       if (!rawPeriods || rawPeriods.length === 0) {
-        panel.insertAdjacentHTML('beforeend', '<div class="free-note">No classes scheduled.</div>');
-        panelsTrack.appendChild(panel);
-        return;
+        return null;
       }
 
       const periods = withBreaks(rawPeriods);
@@ -503,8 +473,63 @@ async function initTimetableApp() {
         `;
         segList.appendChild(item);
       });
+      return segList;
+    }
 
-      panel.appendChild(segList);
+    function syncRemedialPeriods() {
+      const refNow = getDevNow();
+      WEEK_DAYS.forEach((day) => {
+        const panel = panelsTrack.querySelector(`.day-panel[data-day="${day}"]`);
+        if (!panel) return;
+        const oldList = panel.querySelector('.day-segmented-list');
+        const oldFree = panel.querySelector('.free-note');
+        const nextList = buildPeriodListForDay(day, refNow);
+        if (oldList) oldList.remove();
+        if (oldFree) oldFree.remove();
+        if (nextList) {
+          panel.appendChild(nextList);
+        } else {
+          panel.insertAdjacentHTML('beforeend', '<div class="free-note">No classes scheduled.</div>');
+        }
+      });
+    }
+
+    WEEK_DAYS.forEach((day) => {
+      const isToday = day === nowDayName;
+
+      const btn = document.createElement('m3e-button');
+      btn.setAttribute('variant', 'tonal');
+      btn.setAttribute('toggle', '');
+      btn.className = 'tab' + (isToday ? ' today' : '');
+      btn.dataset.day = day;
+      btn.setAttribute('aria-label', day);
+      btn.textContent = day.slice(0, 3);
+
+      btn.addEventListener('beforeinput', (e) => {
+        if (btn.classList.contains('active')) e.preventDefault();
+      });
+      btn.addEventListener('click', () => selectDay(day));
+      tabsEl.appendChild(btn);
+
+      const panel = document.createElement('div');
+      panel.className = 'day-panel';
+      panel.dataset.day = day;
+
+      if (day === 'Saturday') {
+        const bannerInfo = getSaturdayBannerInfo(now);
+        const banner = document.createElement('m3e-callout');
+        banner.className = bannerInfo.variant === 'success' ? 'caution-banner success' : 'caution-banner';
+        banner.setAttribute('variant', 'secondary');
+        banner.innerHTML = `<m3e-icon slot="icon" name="info"></m3e-icon><span>${escapeHtml(bannerInfo.message)}</span>`;
+        panel.appendChild(banner);
+      }
+
+      const segList = buildPeriodListForDay(day, now);
+      if (segList) {
+        panel.appendChild(segList);
+      } else {
+        panel.insertAdjacentHTML('beforeend', '<div class="free-note">No classes scheduled.</div>');
+      }
       panelsTrack.appendChild(panel);
     });
 
@@ -684,6 +709,7 @@ async function initTimetableApp() {
     }
 
     _onHolidaysUpdated = () => {
+      syncRemedialPeriods();
       syncHolidayState();
       updateProgressBars();
     };
@@ -834,6 +860,7 @@ async function initTimetableApp() {
 
       const inExamMode = document.body.classList.contains('exam-mode');
       const todayKey = formatDateKey(t);
+      const todayName = DAY_NAMES[t.getDay()];
       const todayRemedials = _remedials.filter(r => r && r.date === todayKey);
       const scheduleForTimeline = (window.AttendanceEngine && todayRemedials.length > 0)
         ? {

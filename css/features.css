@@ -224,6 +224,8 @@ m3e-dialog.color-dialog {
 .att-tab-panel {
   display: block;
   padding-top: 8px;
+  max-width: 100%;
+  overflow-x: clip;
 }
 
 /* First-visit onboarding card */
@@ -539,6 +541,8 @@ m3e-dialog.color-dialog {
   display: flex;
   flex-direction: column;
   margin-top: 6px;
+  max-width: 100%;
+  overflow-x: clip;
 }
 
 .att-period-item--cancelled {
@@ -619,10 +623,11 @@ m3e-dialog.color-dialog {
 
 .att-status-group {
   --m3e-standard-button-group-extra-small-spacing: 6px;
+  flex-wrap: wrap;
 }
 
 .att-status-m3 {
-  min-width: 42px;
+  min-width: 40px;
 }
 
 .att-status-m3--p.is-active {
@@ -675,6 +680,23 @@ m3e-dialog.att-dialog {
   display: flex;
   flex-direction: column;
   gap: 12px;
+  overflow-y: visible;
+}
+
+@media (max-width: 480px) {
+  .att-status-group {
+    --m3e-standard-button-group-extra-small-spacing: 4px;
+  }
+
+  .att-status-m3 {
+    min-width: 34px;
+    --m3e-button-extra-small-leading-space: 8px;
+    --m3e-button-extra-small-trailing-space: 8px;
+  }
+
+  .att-period-controls {
+    gap: 4px;
+  }
 }
 
 .att-offsets-form {

@@ -802,58 +802,7 @@ async function sendToAPI(payload) {
       if (result && result.data) {
         applyEventsData(result.data);
       } else {
-        await const saveSubBtn = document.getElementById('saveSubBtn');
-if (saveSubBtn) {
-  saveSubBtn.addEventListener('click', () => {
-    const date = document.getElementById('subDate').value;
-    const startTime = document.getElementById('subPeriod').value;
-    const actualSubject = document.getElementById('subActualSubject').value;
-    const note = document.getElementById('subNote').value.trim();
-    if (!date || !startTime || !actualSubject) {
-      alert('Please select a date, period, and actual subject.');
-      return;
-    }
-    if (!pwdInput.value) {
-      alert('Please enter the Admin Password at the top first.');
-      return;
-    }
-    sendToAPI({
-      password: pwdInput.value,
-      action: 'upsert_substitution',
-      substitution: { date, startTime, actualSubject, note },
-    });
-  });
-}
-
-const saveRemBtn = document.getElementById('saveRemBtn');
-if (saveRemBtn) {
-  saveRemBtn.addEventListener('click', () => {
-    const date = document.getElementById('remDate').value;
-    const subject = document.getElementById('remSubject').value;
-    const startTime = document.getElementById('remStartTime').value.trim() || '14:30';
-    const endTime = document.getElementById('remEndTime').value.trim() || '15:30';
-    const note = document.getElementById('remNote').value.trim();
-    if (!date || !subject) {
-      alert('Please select a date and subject for the remedial session.');
-      return;
-    }
-    if (!isValidTimeKey(startTime) || !isValidTimeKey(endTime)) {
-      alert('Start and end times must be in HH:MM (24-hour) format.');
-      return;
-    }
-    if (!pwdInput.value) {
-      alert('Please enter the Admin Password at the top first.');
-      return;
-    }
-    sendToAPI({
-      password: pwdInput.value,
-      action: 'upsert_remedial',
-      remedial: { date, startTime, endTime, subject, weight: 1, note },
-    });
-  });
-}
-
-loadData();
+        await loadData();
       }
     } else {
       statusEl.textContent = result.error || 'Authentication failed.';
