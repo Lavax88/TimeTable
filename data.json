@@ -1,28 +1,28 @@
 {
   "ACCENT": {
-    "TOC": [
-      "var(--toc)",
-      "var(--toc-soft)"
+    "DBMS": [
+      "var(--dbms)",
+      "var(--dbms-soft)"
     ],
-    "EE": [
-      "var(--ee)",
-      "var(--ee-soft)"
+    "EESD": [
+      "var(--eesd)",
+      "var(--eesd-soft)"
     ],
-    "DS": [
-      "var(--ds)",
-      "var(--ds-soft)"
+    "OS": [
+      "var(--os)",
+      "var(--os-soft)"
     ],
     "MAT": [
       "var(--mat)",
       "var(--mat-soft)"
     ],
-    "OOP": [
-      "var(--oop)",
-      "var(--oop-soft)"
+    "COA": [
+      "var(--coa)",
+      "var(--coa-soft)"
     ],
-    "DAL": [
-      "var(--dal)",
-      "var(--dal-soft)"
+    "SE": [
+      "var(--se)",
+      "var(--se-soft)"
     ],
     "LAB": [
       "var(--lab)",
@@ -34,41 +34,59 @@
     ]
   },
   "SUBJECTS": {
-    "TOC": {
-      "name": "Theory of Computation",
-      "subLine": "PCCST302 · Ms. Thilakavathi A",
-      "chipLabel": "TOC",
-      "accentKey": "TOC"
+    "DBMS": {
+      "name": "Database Management Systems",
+      "subLine": "PCCST402 · Prof. Ashly Ann Varghese",
+      "chipLabel": "DBMS",
+      "accentKey": "DBMS"
     },
-    "EE": {
-      "name": "Economics For Engineers",
-      "subLine": "UCHUT346 · Ms. Rose Paul",
-      "chipLabel": "EE",
-      "accentKey": "EE"
+    "OS": {
+      "name": "Operating Systems",
+      "subLine": "PCCST403 · Prof. Preejamol Prasad",
+      "chipLabel": "OS",
+      "accentKey": "OS"
     },
-    "DS": {
-      "name": "Data Structures and Algorithms",
-      "subLine": "PCCST303 · Ms. Shruthy Chandran",
-      "chipLabel": "DS",
-      "accentKey": "DS"
+    "COA": {
+      "name": "Computer Organization and Architecture",
+      "subLine": "PBCST404 · Prof. Krishna C J",
+      "chipLabel": "COA",
+      "accentKey": "COA"
     },
     "MAT": {
       "name": "Mathematics for Computer and Information Science",
-      "subLine": "GAMAT301 · Ms. Femy Francis",
+      "subLine": "GAMAT401 · Prof. Shereeta D' Cotha",
       "chipLabel": "MAT",
       "accentKey": "MAT"
     },
-    "OOP": {
-      "name": "Object Oriented Programming",
-      "subLine": "PBCST304 · Ms. Preeja Mol Prasad",
-      "chipLabel": "OOP",
-      "accentKey": "OOP"
+    "SE": {
+      "name": "Software Engineering",
+      "subLine": "PECST411 · Prof. Meenusree Unnikrishnan",
+      "chipLabel": "SE",
+      "accentKey": "SE"
     },
-    "DAL": {
-      "name": "Digital Electronics and Logic Design",
-      "subLine": "GAEST305 · Ms. Jefia R Wilson",
-      "chipLabel": "DAL",
-      "accentKey": "DAL"
+    "EESD": {
+      "name": "Engineering Ethics and Sustainable Development",
+      "subLine": "UCHUT347 · Prof. Anson Antony Fertal",
+      "chipLabel": "EESD",
+      "accentKey": "EESD"
+    },
+    "DBMSLAB": {
+      "name": "DBMS Lab",
+      "subLines": [
+        "PCCSL408 · Prof. Ashly Ann Varghese",
+        "Prof. Meenusree Unnikrishnan"
+      ],
+      "chipLabel": "Lab",
+      "accentKey": "LAB"
+    },
+    "OSLAB": {
+      "name": "Operating Systems Lab",
+      "subLines": [
+        "PCCSL407 · Prof. Preejamol Prasad",
+        "Prof. Teenu Jose"
+      ],
+      "chipLabel": "Lab",
+      "accentKey": "LAB"
     },
     "ACT": {
       "name": "Activity Hour",
@@ -76,14 +94,17 @@
       "chipLabel": "ACT",
       "accentKey": "ACT"
     },
-    "LABCOMBO": {
-      "name": "DS / DE Lab",
-      "subLines": [
-        "PCCSL307 - Ms. Shruthy Chandran",
-        "PCCSL308 - Ms. Jefia R Wilson"
-      ],
-      "chipLabel": "Lab",
-      "accentKey": "LAB"
+    "DEPT": {
+      "name": "Department Hour",
+      "subLine": "Department activities & mentoring",
+      "chipLabel": "DEPT",
+      "accentKey": "ACT"
+    },
+    "MINOR": {
+      "name": "Minor / Honour / Remedial",
+      "subLine": "Optional afternoon session",
+      "chipLabel": "M/H/R",
+      "accentKey": "ACT"
     }
   },
   "SCHEDULE": {
@@ -91,37 +112,32 @@
       [
         "08:00",
         "08:45",
-        "OOP",
+        "DBMS",
         ""
       ],
       [
         "09:10",
         "09:55",
-        "EE",
+        "OS",
         ""
       ],
       [
         "10:00",
         "10:45",
-        "TOC",
+        "COA",
         ""
       ],
       [
         "10:50",
-        "11:35",
-        "MAT",
-        ""
-      ],
-      [
-        "11:55",
-        "12:40",
-        "DAL",
-        ""
-      ],
-      [
-        "12:45",
         "13:30",
-        "OOP",
+        "DBMSLAB",
+        "",
+        3
+      ],
+      [
+        "14:30",
+        "15:30",
+        "MINOR",
         ""
       ]
     ],
@@ -129,34 +145,51 @@
       [
         "08:00",
         "08:45",
-        "DS",
+        "OS",
         ""
       ],
       [
         "09:10",
         "09:55",
-        "OOP",
+        "SE",
         ""
       ],
       [
         "10:00",
         "10:45",
-        "TOC",
+        "SE",
         ""
       ],
       [
         "10:50",
+        "11:35",
+        "EESD",
+        ""
+      ],
+      [
+        "11:55",
+        "12:40",
+        "COA",
+        ""
+      ],
+      [
+        "12:45",
         "13:30",
-        "LABCOMBO",
-        "",
-        3
+        "MAT",
+        ""
+      ],
+      [
+        "14:30",
+        "15:30",
+        "MINOR",
+        ""
       ]
     ],
     "Wednesday": [
       [
         "08:00",
         "08:45",
-        "DAL",
+        "COA",
         ""
       ],
       [
@@ -168,25 +201,20 @@
       [
         "10:00",
         "10:45",
-        "DS",
+        "DBMS",
         ""
       ],
       [
         "10:50",
-        "11:35",
-        "TOC",
-        "Tutorial"
-      ],
-      [
-        "11:55",
-        "12:40",
-        "EE",
-        ""
-      ],
-      [
-        "12:45",
         "13:30",
-        "OOP",
+        "OSLAB",
+        "",
+        3
+      ],
+      [
+        "14:30",
+        "15:30",
+        "MINOR",
         ""
       ]
     ],
@@ -194,64 +222,87 @@
       [
         "08:00",
         "08:45",
-        "MAT",
+        "OS",
         ""
       ],
       [
         "09:10",
         "09:55",
-        "DAL",
+        "MAT",
         ""
       ],
       [
         "10:00",
         "10:45",
-        "TOC",
+        "SE",
         ""
       ],
       [
         "10:50",
         "11:35",
-        "DAL",
+        "COA",
         ""
       ],
       [
         "11:55",
         "12:40",
-        "DS",
+        "EESD",
         ""
       ],
       [
         "12:45",
         "13:30",
-        "DS",
+        "DBMS",
+        ""
+      ],
+      [
+        "14:30",
+        "15:30",
+        "MINOR",
         ""
       ]
     ],
     "Friday": [
       [
         "08:00",
+        "08:45",
+        "MAT",
+        ""
+      ],
+      [
+        "09:10",
+        "09:55",
+        "EESD",
+        ""
+      ],
+      [
+        "10:00",
         "10:45",
-        "LABCOMBO",
-        "",
-        3
+        "COA",
+        ""
       ],
       [
         "10:50",
         "11:35",
-        "DAL",
+        "OS",
         ""
       ],
       [
         "11:55",
         "12:40",
-        "TOC",
+        "DBMS",
         ""
       ],
       [
         "12:45",
         "13:30",
-        "MAT",
+        "SE",
+        ""
+      ],
+      [
+        "14:30",
+        "15:30",
+        "MINOR",
         ""
       ]
     ],
@@ -259,20 +310,20 @@
       [
         "08:00",
         "08:45",
-        "DS",
-        "Tutorial"
+        "DBMS",
+        ""
       ],
       [
         "09:10",
         "09:55",
-        "TOC",
+        "OS",
         ""
       ],
       [
         "10:00",
         "10:45",
-        "OOP",
-        "Tutorial"
+        "DEPT",
+        ""
       ],
       [
         "10:50",
@@ -282,14 +333,15 @@
       ],
       [
         "11:55",
-        "12:40",
-        "OOP",
-        ""
+        "13:30",
+        "DEPT",
+        "",
+        2
       ],
       [
-        "12:45",
-        "13:30",
-        "DS",
+        "14:30",
+        "15:30",
+        "MINOR",
         ""
       ]
     ]

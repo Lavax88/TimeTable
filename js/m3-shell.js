@@ -33,7 +33,7 @@ const DEFAULT_SEED_COLOR = '#4F46E5';
 const HEX_COLOR_RE = /^#[0-9a-fA-F]{6}$/;
 
 const VIEW_TITLES = {
-  schedule: 'S3 CSE Timetable',
+  schedule: 'S4 CSE Timetable',
   tasks: 'Tasks & Deadlines',
   subjects: 'Subjects & Advisors',
 };

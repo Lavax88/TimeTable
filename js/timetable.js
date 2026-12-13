@@ -446,7 +446,7 @@ async function initTimetableApp() {
         const accent = _ACCENT[subjData.accentKey];
         const extraNote = note || '';
         const isNow = classDay && nowMinutes >= minutesOf(start) && nowMinutes < minutesOf(end);
-        const dividerCount = key === 'LABCOMBO' ? (subCount || 1) : 1;
+        const dividerCount = subCount > 1 ? subCount : 1;
         const dividersHtml = getDividers(dividerCount).map(pos =>
           `<div class="progress-divider" data-pos="${pos}" style="left:${pos}%"></div>`
         ).join('');
@@ -875,7 +875,7 @@ async function initTimetableApp() {
     console.error('Failed to load timetable data:', error);
     const panels = document.getElementById('panels');
     if (panels) {
-      panels.innerHTML = `<div class="free-note">Error loading schedule. Please check your connection.<br><span style="font-size:12px;color:var(--ds);">${escapeHtml(error.message || error)}</span></div>`;
+      panels.innerHTML = `<div class="free-note">Error loading schedule. Please check your connection.<br><span style="font-size:12px;color:var(--os);">${escapeHtml(error.message || error)}</span></div>`;
     }
   }
 }
