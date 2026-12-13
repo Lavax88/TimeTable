@@ -15,6 +15,7 @@ const {
   isHolidayDate,
   isClassDay,
   getHolidayBannerInfo,
+  getDateForWeekDay,
   getSaturdayBannerInfo,
   getWeekRange,
   getPeriodState,
