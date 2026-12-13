@@ -155,30 +155,35 @@
           <!-- First-visit threshold prompt -->
           <m3e-card id="attOnboardingCard" class="att-onboarding-card" variant="elevated" style="display:none;">
             <div class="att-onboarding-inner">
-              <h3 class="att-onboarding-title">Choose your syllabus threshold</h3>
-              <p class="att-onboarding-sub">KTU requires minimum attendance per subject to be eligible for examinations. You can change this anytime.</p>
-              <div class="att-onboarding-actions">
-                <m3e-button id="attChooseBoysBtn" variant="filled">Boys (75% min)</m3e-button>
-                <m3e-button id="attChooseGirlsBtn" variant="tonal">Girls (73% min)</m3e-button>
+              <div class="att-onboarding-icon-wrap">
+                <span class="material-symbols-outlined" aria-hidden="true">verified</span>
+              </div>
+              <div class="att-onboarding-copy">
+                <h3 class="att-onboarding-title">Choose your syllabus threshold</h3>
+                <p class="att-onboarding-sub">KTU requires minimum attendance per subject to be eligible for examinations. You can switch anytime.</p>
+                <div class="att-onboarding-actions">
+                  <m3e-button id="attChooseBoysBtn" variant="filled">Boys · 75% min</m3e-button>
+                  <m3e-button id="attChooseGirlsBtn" variant="tonal">Girls · 73% min</m3e-button>
+                </div>
               </div>
             </div>
           </m3e-card>
 
           <!-- Overall summary card -->
-          <m3e-card id="attSummaryCard" class="att-summary-card" variant="filled">
+          <m3e-card id="attSummaryCard" class="att-summary-card" variant="elevated">
             <div class="att-summary-inner">
-              <div class="att-summary-top">
-                <div>
-                  <div class="att-summary-label">Overall Attendance</div>
-                  <div class="att-summary-value num" id="attOverallPct">—</div>
-                </div>
+              <div class="att-summary-gauge">
+                <m3e-circular-progress-indicator id="attOverallRing" variant="wavy" value="0" max="100"></m3e-circular-progress-indicator>
+                <span class="att-summary-gauge-val num" id="attOverallPct">—</span>
+              </div>
+              <div class="att-summary-details">
+                <div class="att-summary-label">Overall Attendance</div>
+                <div class="att-summary-meta num" id="attOverallMeta">0 / 0 hrs logged</div>
                 <div class="att-summary-badges">
                   <span class="att-pill att-pill--safe" id="attEligibleCount">0 eligible</span>
                   <span class="att-pill att-pill--risk" id="attShortageCount" style="display:none;">0 at risk</span>
                 </div>
               </div>
-              <m3e-linear-progress-indicator id="attOverallBar" value="0" max="100"></m3e-linear-progress-indicator>
-              <div class="att-summary-meta num" id="attOverallMeta">0 / 0 hrs logged</div>
             </div>
           </m3e-card>
 
@@ -186,23 +191,31 @@
           <div id="attSubjectsGrid" class="att-subjects-grid"></div>
 
           <!-- Daily attendance logger -->
-          <m3e-card class="att-logger-card" variant="outlined">
+          <m3e-card class="att-logger-card" variant="filled">
             <div class="att-logger-inner">
               <div class="att-logger-head">
                 <div class="att-date-nav">
                   <m3e-icon-button id="attPrevDayBtn" aria-label="Previous day">
                     <span class="material-symbols-outlined" aria-hidden="true">chevron_left</span>
                   </m3e-icon-button>
-                  <input type="date" id="attDateInput" class="att-date-input" aria-label="Attendance date">
+                  <m3e-form-field variant="outlined" class="att-date-field" hide-subscript="always">
+                    <label slot="label" for="attDateInput">Date</label>
+                    <input type="date" id="attDateInput" aria-label="Attendance date">
+                  </m3e-form-field>
                   <m3e-icon-button id="attNextDayBtn" aria-label="Next day">
                     <span class="material-symbols-outlined" aria-hidden="true">chevron_right</span>
                   </m3e-icon-button>
-                  <m3e-button id="attTodayBtn" variant="text">Today</m3e-button>
                 </div>
-                <m3e-button id="attMarkAllPresentBtn" variant="tonal">Mark all present</m3e-button>
+                <div class="att-logger-actions">
+                  <m3e-button id="attTodayBtn" variant="text">Today</m3e-button>
+                  <m3e-button id="attMarkAllPresentBtn" variant="filled">
+                    <span slot="icon" class="material-symbols-outlined" aria-hidden="true">done_all</span>
+                    Mark all present
+                  </m3e-button>
+                </div>
               </div>
               <div id="attDayMeta" class="att-day-meta"></div>
-              <div id="attDayPeriods" class="att-day-periods"></div>
+              <m3e-list id="attDayPeriods" variant="segmented" class="att-day-segmented-list"></m3e-list>
             </div>
           </m3e-card>
         </section>
@@ -378,10 +391,14 @@
     <span slot="header">Substitute Lecture</span>
     <div class="att-dialog-body">
       <p class="color-dialog-hint" id="attSubDialogInfo">Override this period locally on your device.</p>
-      <label class="att-field-label" for="attSubSubjectSelect">Actual subject</label>
-      <select id="attSubSubjectSelect" class="att-native-select"></select>
-      <label class="att-field-label" for="attSubNoteInput">Note (optional)</label>
-      <input type="text" id="attSubNoteInput" class="att-native-input" maxlength="120" placeholder="e.g. Faculty exchange">
+      <m3e-form-field variant="outlined" hide-subscript="always">
+        <label slot="label" for="attSubSubjectSelect">Actual subject</label>
+        <m3e-select id="attSubSubjectSelect"></m3e-select>
+      </m3e-form-field>
+      <m3e-form-field variant="outlined" hide-subscript="always">
+        <label slot="label" for="attSubNoteInput">Note (optional)</label>
+        <input type="text" id="attSubNoteInput" maxlength="120" placeholder="e.g. Faculty exchange">
+      </m3e-form-field>
     </div>
     <div slot="actions" class="color-dialog-actions">
       <m3e-button id="attSubClearBtn" variant="text">Revert</m3e-button>

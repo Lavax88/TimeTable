@@ -117,17 +117,20 @@ function renderStatsAndGrid() {
   // Overall summary
   const pctEl = document.getElementById('attOverallPct');
   const metaEl = document.getElementById('attOverallMeta');
-  const barEl = document.getElementById('attOverallBar');
+  const ringEl = document.getElementById('attOverallRing');
   const eligEl = document.getElementById('attEligibleCount');
   const riskEl = document.getElementById('attShortageCount');
 
   if (pctEl) {
-    pctEl.textContent = stats.overall.percentage === null ? '—' : `${stats.overall.percentage.toFixed(1)}%`;
+    pctEl.textContent = stats.overall.percentage === null ? '—' : `${Math.round(stats.overall.percentage)}%`;
   }
   if (metaEl) {
     metaEl.textContent = `${stats.overall.attended} / ${stats.overall.total} hrs logged · Target ${threshold}%`;
   }
-  setProgress(barEl, stats.overall.percentage || 0);
+  setProgress(ringEl, stats.overall.percentage || 0);
+  if (ringEl) {
+    ringEl.classList.toggle('is-risk', stats.overall.status === 'shortage');
+  }
   if (eligEl) {
     eligEl.textContent = `${stats.overall.eligibleCount} eligible`;
   }
@@ -144,7 +147,7 @@ function renderStatsAndGrid() {
   stats.subjects.forEach((s) => {
     const card = document.createElement('m3e-card');
     card.className = `att-subj-card att-subj-card--${s.status}`;
-    card.setAttribute('variant', 'outlined');
+    card.setAttribute('variant', 'filled');
     card.style.setProperty('--att-accent', getAccentVar(s.key));
 
     const pctText = s.percentage === null ? '—' : `${s.percentage.toFixed(1)}%`;
@@ -157,19 +160,24 @@ function renderStatsAndGrid() {
       guidanceHtml = `<span class="att-guidance att-guidance--risk">Need ${s.classesNeeded} more hr${s.classesNeeded === 1 ? '' : 's'}</span>`;
     }
 
-    const dlBadge = s.dutyLeaveHours > 0 ? `<span class="att-mini-badge">DL: ${s.dutyLeaveHours}h</span>` : '';
-    const offsetBadge = s.offset && s.offset.total > 0 ? `<span class="att-mini-badge">Offset: ${s.offset.attended}/${s.offset.total}</span>` : '';
+    const dlBadge = s.dutyLeaveHours > 0 ? `<span class="att-mini-badge att-mini-badge--dl">DL ${s.dutyLeaveHours}h</span>` : '';
+    const offsetBadge = s.offset && s.offset.total > 0 ? `<span class="att-mini-badge">Offset ${s.offset.attended}/${s.offset.total}</span>` : '';
+    const barVal = s.percentage === null ? 0 : Math.min(100, s.percentage).toFixed(1);
 
     card.innerHTML = `
       <div class="att-subj-inner">
         <div class="att-subj-top">
+          <span class="seg-accent att-subj-accent" style="background:var(--att-accent)"></span>
           <div class="att-subj-titles">
             <span class="att-subj-code">${escapeHtml(s.chipLabel === 'Lab' ? s.key : s.chipLabel)}</span>
             <h3 class="att-subj-name">${escapeHtml(s.name)}</h3>
           </div>
           <span class="att-subj-pct num">${pctText}</span>
         </div>
-        <m3e-linear-progress-indicator class="att-subj-bar" value="${s.percentage === null ? 0 : Math.min(100, s.percentage).toFixed(1)}" max="100"></m3e-linear-progress-indicator>
+        <div class="att-bar-wrap">
+          <m3e-linear-progress-indicator class="att-subj-bar" variant="wavy" value="${barVal}" max="100"></m3e-linear-progress-indicator>
+          <span class="att-threshold-tick" style="left:${threshold}%" title="Minimum ${threshold}%"></span>
+        </div>
         <div class="att-subj-bottom">
           <span class="att-subj-hrs num">${s.attended} / ${s.total} hrs ${dlBadge} ${offsetBadge}</span>
           ${guidanceHtml}
@@ -242,30 +250,54 @@ function renderDailyLogger() {
       badges.push(`<span class="att-mini-badge att-mini-badge--sub">Sub (${src}): ${escapeHtml(p.originalSubject)} → ${escapeHtml(p.effectiveSubject)}</span>`);
     }
 
-    const row = document.createElement('div');
-    row.className = `att-period-row${p.isCancelled ? ' att-period-row--cancelled' : ''}`;
-    row.style.setProperty('--att-accent', p.isCancelled ? 'var(--md-sys-color-outline)' : getAccentVar(p.effectiveSubject));
+    const item = document.createElement('m3e-list-item');
+    item.className = `card att-period-item${p.isCancelled ? ' att-period-item--cancelled' : ''}`;
+    const accentColor = p.isCancelled ? 'var(--md-sys-color-outline)' : getAccentVar(p.effectiveSubject);
+    item.style.setProperty('--att-accent', accentColor);
 
-    row.innerHTML = `
-      <div class="att-period-info">
-        <div class="att-period-time num">${SE.fmt(p.start)}–${SE.fmt(p.end)}</div>
-        <div class="att-period-name">${escapeHtml(effName)}</div>
-        <div class="att-period-badges">${badges.join(' ')}${p.note ? `<span class="att-period-note">${escapeHtml(p.note)}</span>` : ''}</div>
-      </div>
-      <div class="att-period-controls">
-        <div class="att-status-group" role="group" aria-label="Mark attendance for ${escapeHtml(effName)}">
-          ${['P', 'A', 'DL', 'C'].map((st) => `
-            <button type="button" class="att-status-btn att-status-btn--${st.toLowerCase()}${currentMark === st ? ' is-active' : ''}" data-status="${st}" title="${st === 'P' ? 'Present' : st === 'A' ? 'Absent' : st === 'DL' ? 'Duty Leave' : 'Cancelled'}">${st}</button>
-          `).join('')}
+    const statusButtons = [
+      { code: 'P', title: 'Present' },
+      { code: 'A', title: 'Absent' },
+      { code: 'DL', title: 'Duty Leave' },
+      { code: 'C', title: 'Cancelled' },
+    ].map(({ code, title }) => `
+      <m3e-button
+        variant="tonal"
+        toggle
+        size="extra-small"
+        class="att-status-m3 att-status-m3--${code.toLowerCase()}${currentMark === code ? ' is-active' : ''}"
+        ${currentMark === code ? 'selected' : ''}
+        data-status="${code}"
+        title="${title}"
+        aria-label="${title}"
+      >${code}</m3e-button>
+    `).join('');
+
+    item.innerHTML = `
+      <div slot="leading" class="seg-leading">
+        <span class="seg-accent" style="background:${accentColor}"></span>
+        <div class="seg-time num">
+          <span>${SE.fmt(p.start)}</span>
+          <span>${SE.fmt(p.end)}</span>
         </div>
-        <button type="button" class="att-swap-btn" title="Substitute lecture" aria-label="Substitute lecture">
-          <span class="material-symbols-outlined" aria-hidden="true">swap_horiz</span>
-        </button>
+      </div>
+      <span class="subj-name">${escapeHtml(effName)}</span>
+      <div slot="supporting-text" class="att-period-supporting">
+        <div class="att-period-badges">${badges.join(' ')}${p.note ? `<span class="att-period-note">${escapeHtml(p.note)}</span>` : ''}</div>
+        <div class="att-period-controls">
+          <m3e-button-group variant="connected" size="extra-small" class="att-status-group" aria-label="Mark attendance for ${escapeHtml(effName)}">
+            ${statusButtons}
+          </m3e-button-group>
+          <m3e-icon-button class="att-swap-btn" title="Substitute lecture" aria-label="Substitute lecture">
+            <span class="material-symbols-outlined" aria-hidden="true">swap_horiz</span>
+          </m3e-icon-button>
+        </div>
       </div>
     `;
 
-    row.querySelectorAll('.att-status-btn').forEach((btn) => {
-      btn.addEventListener('click', () => {
+    item.querySelectorAll('.att-status-m3').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
         const chosen = btn.dataset.status;
         if (currentMark === chosen) {
           store.clearAttendanceRecord(p.slotKey);
@@ -277,11 +309,12 @@ function renderDailyLogger() {
       });
     });
 
-    row.querySelector('.att-swap-btn').addEventListener('click', () => {
+    item.querySelector('.att-swap-btn').addEventListener('click', (e) => {
+      e.stopPropagation();
       openSubDialog(p);
     });
 
-    container.appendChild(row);
+    container.appendChild(item);
   });
 }
 
@@ -298,16 +331,22 @@ function openSubDialog(period) {
     sel.innerHTML = '';
     const tracked = AE.getTrackedSubjects(_data.subjects);
     for (const [key, details] of Object.entries(tracked)) {
-      const opt = document.createElement('option');
-      opt.value = key;
+      const opt = document.createElement('m3e-option');
+      opt.setAttribute('value', key);
       opt.textContent = `${key} — ${details.name}`;
+      if (key === period.effectiveSubject) opt.setAttribute('selected', '');
       sel.appendChild(opt);
     }
-    const cancelOpt = document.createElement('option');
-    cancelOpt.value = AE.CANCELLED_KEY;
+    const cancelOpt = document.createElement('m3e-option');
+    cancelOpt.setAttribute('value', AE.CANCELLED_KEY);
     cancelOpt.textContent = 'CANCELLED (No Class)';
+    if (period.effectiveSubject === AE.CANCELLED_KEY) cancelOpt.setAttribute('selected', '');
     sel.appendChild(cancelOpt);
     sel.value = period.effectiveSubject;
+    const field = sel.closest && sel.closest('m3e-form-field');
+    if (field && typeof field.notifyControlStateChange === 'function') {
+      field.notifyControlStateChange();
+    }
   }
   if (noteInput) {
     const existingLocal = store.getLocalSubstitutions()[period.slotKey];
@@ -329,9 +368,15 @@ function openOffsetsDialog() {
     row.className = 'att-offset-row';
     row.innerHTML = `
       <span class="att-offset-subj" title="${escapeHtml(details.name)}">${escapeHtml(key)}</span>
-      <input type="number" min="0" class="att-native-input att-off-att" data-subj="${escapeHtml(key)}" value="${existing.attended}" aria-label="${escapeHtml(key)} attended hours" placeholder="Attended">
+      <m3e-form-field variant="outlined" hide-subscript="always">
+        <label slot="label">Attended</label>
+        <input type="number" min="0" class="att-off-att" data-subj="${escapeHtml(key)}" value="${existing.attended}" aria-label="${escapeHtml(key)} attended hours">
+      </m3e-form-field>
       <span class="att-offset-slash">/</span>
-      <input type="number" min="0" class="att-native-input att-off-tot" data-subj="${escapeHtml(key)}" value="${existing.total}" aria-label="${escapeHtml(key)} total hours" placeholder="Total">
+      <m3e-form-field variant="outlined" hide-subscript="always">
+        <label slot="label">Total</label>
+        <input type="number" min="0" class="att-off-tot" data-subj="${escapeHtml(key)}" value="${existing.total}" aria-label="${escapeHtml(key)} total hours">
+      </m3e-form-field>
     `;
     form.appendChild(row);
   }
