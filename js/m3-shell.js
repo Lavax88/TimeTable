@@ -34,6 +34,7 @@ const HEX_COLOR_RE = /^#[0-9a-fA-F]{6}$/;
 
 const VIEW_TITLES = {
   schedule: 'S4 CSE Timetable',
+  attendance: 'Attendance',
   tasks: 'Tasks & Deadlines',
   subjects: 'Subjects & Advisors',
 };

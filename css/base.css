@@ -131,10 +131,23 @@ m3e-nav-bar {
   left: 0;
   right: 0;
   bottom: 0;
+  width: 100%;
+  max-width: 100vw;
+  box-sizing: border-box;
   z-index: var(--z-sticky-nav);
   padding-bottom: env(safe-area-inset-bottom, 0px);
   background-color: var(--md-sys-color-surface-container);
   border-top: 1px solid var(--md-sys-color-outline-variant);
+  --m3e-nav-bar-vertical-item-width: 0px;
+}
+
+m3e-nav-bar m3e-nav-item {
+  flex: 1 1 0;
+  min-width: 0;
+  --m3e-vertical-nav-item-active-indicator-width: 52px;
+  --m3e-vertical-nav-item-active-indicator-height: 30px;
+  --m3e-nav-item-label-text-font-size: 0.72rem;
+  --m3e-nav-item-label-text-tracking: 0.01em;
 }
 
 m3e-nav-rail {

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'timetable-cache-v59';
+const CACHE_NAME = 'timetable-cache-v71';
 
 const urlsToCache = [
   './',
@@ -10,9 +10,11 @@ const urlsToCache = [
   './css/features.css',
   './js/client-store.js',
   './js/schedule-engine.js',
+  './js/attendance-engine.js',
   './js/swipe-navigator.js',
   './js/m3-shell.js',
   './js/timetable.js',
+  './js/attendance.js',
   './js/features.js',
   './manifest.json',
   './logo.png'

@@ -140,3 +140,41 @@ test('EventsRepository - Auto-prunes expired events on getData and awaits write'
   assert.equal(data.EVENTS[0].title, 'Future Event');
   assert.equal(adapter.data.EVENTS.length, 1);
 });
+
+test('EventsRepository - upsert and delete substitutions and remedials without expiring them', async () => {
+  const pastDate = '2026-12-01';
+  const adapter = new InMemoryAdapter({
+    EVENTS: [{ title: 'Old Event', date: pastDate, type: 'general' }],
+    HOLIDAYS: [],
+    SETTINGS: {},
+    SUBSTITUTIONS: [],
+    REMEDIALS: [],
+  });
+  const repo = new EventsRepository(adapter);
+  const now = new Date('2026-12-13T10:00:00+05:30');
+
+  await repo.applyMutation('upsert_substitution', {
+    substitution: { date: pastDate, startTime: '08:00', actualSubject: 'OS', note: 'Swap' },
+  }, now);
+
+  await repo.applyMutation('upsert_substitution', {
+    substitution: { date: pastDate, startTime: '08:00', actualSubject: 'MAT', note: 'Correction' },
+  }, now);
+
+  await repo.applyMutation('upsert_remedial', {
+    remedial: { date: pastDate, startTime: '14:30', endTime: '15:30', subject: 'COA', weight: 1 },
+  }, now);
+
+  const data = await repo.getData({ pruneExpired: true, referenceTime: now });
+  assert.equal(data.EVENTS.length, 0);
+  assert.equal(data.SUBSTITUTIONS.length, 1);
+  assert.equal(data.SUBSTITUTIONS[0].actualSubject, 'MAT');
+  assert.equal(data.REMEDIALS.length, 1);
+  assert.equal(data.REMEDIALS[0].subject, 'COA');
+
+  await repo.applyMutation('delete_substitution', { date: pastDate, startTime: '08:00' }, now);
+  await repo.applyMutation('delete_remedial', { date: pastDate, startTime: '14:30' }, now);
+  const after = await repo.getData({ pruneExpired: true, referenceTime: now });
+  assert.equal(after.SUBSTITUTIONS.length, 0);
+  assert.equal(after.REMEDIALS.length, 0);
+});

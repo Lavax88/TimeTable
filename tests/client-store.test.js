@@ -84,3 +84,34 @@ test('ClientStore - Dev date, viewport, and timetable cache persistence', () => 
   ClientStore.setCachedTimetableData(sample);
   assert.deepEqual(ClientStore.getCachedTimetableData(), sample);
 });
+
+test('ClientStore - Attendance profile, records, local subs, offsets, export/import', () => {
+  ClientStore.setAttendanceProfile('girls');
+  assert.equal(ClientStore.getAttendanceProfile(), 'girls');
+
+  ClientStore.setAttendanceRecord('2026-12-14|08:00', 'P');
+  ClientStore.setAttendanceRecordsBulk({ '2026-12-14|09:10': 'A', '2026-12-14|10:00': 'DL' });
+  assert.equal(ClientStore.getAttendanceRecords()['2026-12-14|08:00'], 'P');
+  assert.equal(ClientStore.getAttendanceRecords()['2026-12-14|09:10'], 'A');
+
+  ClientStore.setLocalSubstitution('2026-12-14|08:00', { actualSubject: 'OS', note: 'Proxy' });
+  assert.equal(ClientStore.getLocalSubstitutions()['2026-12-14|08:00'].actualSubject, 'OS');
+
+  ClientStore.setAttendanceOffset('DBMS', 8, 10);
+  assert.deepEqual(ClientStore.getAttendanceOffsets().DBMS, { attended: 8, total: 10 });
+
+  const exported = ClientStore.exportAttendanceData();
+  assert.equal(exported.version, 1);
+  assert.equal(exported.profile, 'girls');
+
+  // Corrupt import rejected
+  assert.equal(ClientStore.importAttendanceData('nope').ok, false);
+
+  // Round-trip import
+  ClientStore.clearAttendanceRecord('2026-12-14|08:00');
+  ClientStore.clearLocalSubstitution('2026-12-14|08:00');
+  const imported = ClientStore.importAttendanceData(exported);
+  assert.equal(imported.ok, true);
+  assert.equal(ClientStore.getAttendanceRecords()['2026-12-14|08:00'], 'P');
+  assert.equal(ClientStore.getLocalSubstitutions()['2026-12-14|08:00'].actualSubject, 'OS');
+});

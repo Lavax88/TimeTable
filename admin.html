@@ -204,6 +204,92 @@
           </div>
         </m3e-card>
 
+        <m3e-card id="substitutionsSection" class="admin-section-card" variant="outlined" style="display: none;">
+          <div class="admin-card-body">
+            <h2 class="admin-heading">Substitutions</h2>
+            <p class="admin-help-text">Override a scheduled period for any date (past, today, or future). Retroactive edits automatically recalculate everyone's attendance.</p>
+            <div class="admin-grid-form">
+              <div class="date-field-group">
+                <m3e-form-field variant="outlined" class="sub-date-field" hide-subscript="always">
+                  <label slot="label" for="subDate">Date</label>
+                  <input type="text" id="subDate" readonly>
+                  <m3e-icon-button slot="suffix" type="button" aria-label="Open calendar">
+                    <m3e-icon name="calendar_today"></m3e-icon>
+                    <m3e-datepicker-toggle for="subDatePicker"></m3e-datepicker-toggle>
+                  </m3e-icon-button>
+                </m3e-form-field>
+                <m3e-datepicker id="subDatePicker" variant="auto"></m3e-datepicker>
+              </div>
+              <m3e-form-field variant="outlined" hide-subscript="always">
+                <label slot="label" for="subPeriod">Period</label>
+                <m3e-select id="subPeriod">
+                  <m3e-option value="" disabled>Select date first…</m3e-option>
+                </m3e-select>
+              </m3e-form-field>
+              <m3e-form-field variant="outlined" hide-subscript="always">
+                <label slot="label" for="subActualSubject">Actual Subject</label>
+                <m3e-select id="subActualSubject">
+                  <m3e-option value="" disabled>Loading subjects…</m3e-option>
+                </m3e-select>
+              </m3e-form-field>
+              <m3e-form-field variant="outlined" hide-subscript="always">
+                <label slot="label" for="subNote">Note (optional)</label>
+                <input type="text" id="subNote" maxlength="120" placeholder="e.g. Faculty exchange">
+              </m3e-form-field>
+            </div>
+            <div class="admin-action-row">
+              <m3e-button id="saveSubBtn" variant="filled">Save Substitution</m3e-button>
+            </div>
+            <div id="substitutionsList" class="admin-sub-list">
+              <p class="admin-muted-text">No substitutions recorded.</p>
+            </div>
+          </div>
+        </m3e-card>
+
+        <m3e-card id="remedialsSection" class="admin-section-card" variant="outlined" style="display: none;">
+          <div class="admin-card-body">
+            <h2 class="admin-heading">Remedial Sessions</h2>
+            <p class="admin-help-text">Schedule an afternoon remedial (default 14:30–15:30). Both the 1h break and this session appear only on dates scheduled here, and count toward that subject's attendance.</p>
+            <div class="admin-grid-form">
+              <div class="date-field-group">
+                <m3e-form-field variant="outlined" class="rem-date-field" hide-subscript="always">
+                  <label slot="label" for="remDate">Date</label>
+                  <input type="text" id="remDate" readonly>
+                  <m3e-icon-button slot="suffix" type="button" aria-label="Open calendar">
+                    <m3e-icon name="calendar_today"></m3e-icon>
+                    <m3e-datepicker-toggle for="remDatePicker"></m3e-datepicker-toggle>
+                  </m3e-icon-button>
+                </m3e-form-field>
+                <m3e-datepicker id="remDatePicker" variant="auto"></m3e-datepicker>
+              </div>
+              <m3e-form-field variant="outlined" hide-subscript="always">
+                <label slot="label" for="remSubject">Subject</label>
+                <m3e-select id="remSubject">
+                  <m3e-option value="" disabled>Loading subjects…</m3e-option>
+                </m3e-select>
+              </m3e-form-field>
+              <m3e-form-field variant="outlined" hide-subscript="always">
+                <label slot="label" for="remStartTime">Start (HH:MM)</label>
+                <input type="text" id="remStartTime" value="14:30" placeholder="14:30">
+              </m3e-form-field>
+              <m3e-form-field variant="outlined" hide-subscript="always">
+                <label slot="label" for="remEndTime">End (HH:MM)</label>
+                <input type="text" id="remEndTime" value="15:30" placeholder="15:30">
+              </m3e-form-field>
+              <m3e-form-field variant="outlined" hide-subscript="always">
+                <label slot="label" for="remNote">Note (optional)</label>
+                <input type="text" id="remNote" maxlength="120" placeholder="e.g. Module 3 revision">
+              </m3e-form-field>
+            </div>
+            <div class="admin-action-row">
+              <m3e-button id="saveRemBtn" variant="filled">Save Remedial</m3e-button>
+            </div>
+            <div id="remedialsList" class="admin-sub-list">
+              <p class="admin-muted-text">No remedial sessions scheduled.</p>
+            </div>
+          </div>
+        </m3e-card>
+
         <m3e-card id="examToggleSection" class="admin-section-card" variant="outlined" style="display: none;">
           <div class="admin-card-body">
             <div class="exam-toggle-row">
