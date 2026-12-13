@@ -141,15 +141,15 @@
   --shadow-popup: 0 8px 32px rgb(0 0 0 / 0.5);
   --backdrop-overlay: rgb(0 0 0 / 0.65);
 
-  /* KTU S3 CSE Subject Accents (Dark - High Contrast) */
-  --toc: oklch(78% 0.13 274);       --toc-soft: oklch(26% 0.045 274);
-  --ee:  oklch(78% 0.12 190);       --ee-soft:  oklch(26% 0.04 190);
-  --ds:  oklch(78% 0.14 32);        --ds-soft:  oklch(26% 0.045 32);
-  --mat: oklch(84% 0.12 82);        --mat-soft: oklch(27% 0.045 82);
-  --oop: oklch(78% 0.12 150);       --oop-soft: oklch(26% 0.04 150);
-  --dal: oklch(82% 0.12 60);        --dal-soft: oklch(27% 0.045 60);
-  --lab: oklch(76% 0.12 230);       --lab-soft: oklch(26% 0.04 230);
-  --act: oklch(76% 0.03 268);       --act-soft: oklch(25% 0.02 268);
+  /* KTU S4 CSE Subject Accents (Dark - High Contrast) */
+  --dbms: oklch(78% 0.13 274);       --dbms-soft: oklch(26% 0.045 274);
+  --eesd: oklch(78% 0.12 190);       --eesd-soft: oklch(26% 0.04 190);
+  --os:   oklch(78% 0.14 32);        --os-soft:   oklch(26% 0.045 32);
+  --mat:  oklch(84% 0.12 82);        --mat-soft:  oklch(27% 0.045 82);
+  --coa:  oklch(78% 0.12 150);       --coa-soft:  oklch(26% 0.04 150);
+  --se:   oklch(82% 0.12 60);        --se-soft:   oklch(27% 0.045 60);
+  --lab:  oklch(76% 0.12 230);       --lab-soft:  oklch(26% 0.04 230);
+  --act:  oklch(76% 0.03 268);       --act-soft:  oklch(25% 0.02 268);
 }
 
 [data-theme="light"] {
@@ -206,13 +206,13 @@
   --shadow-popup: 0 12px 32px -8px rgb(26 27 33 / 0.2);
   --backdrop-overlay: rgb(26 27 33 / 0.45);
 
-  /* KTU S3 CSE Subject Accents (Light - High Contrast) */
-  --toc: oklch(48% 0.18 274);       --toc-soft: oklch(93% 0.04 274);
-  --ee:  oklch(46% 0.14 190);       --ee-soft:  oklch(93% 0.035 190);
-  --ds:  oklch(48% 0.17 32);        --ds-soft:  oklch(93% 0.04 32);
-  --mat: oklch(50% 0.16 82);        --mat-soft: oklch(93% 0.045 82);
-  --oop: oklch(44% 0.15 150);       --oop-soft: oklch(93% 0.035 150);
-  --dal: oklch(50% 0.16 60);        --dal-soft: oklch(93% 0.045 60);
-  --lab: oklch(46% 0.15 230);       --lab-soft: oklch(93% 0.035 230);
-  --act: oklch(44% 0.03 268);       --act-soft: oklch(92% 0.015 268);
+  /* KTU S4 CSE Subject Accents (Light - High Contrast) */
+  --dbms: oklch(48% 0.18 274);       --dbms-soft: oklch(93% 0.04 274);
+  --eesd: oklch(46% 0.14 190);       --eesd-soft: oklch(93% 0.035 190);
+  --os:   oklch(48% 0.17 32);        --os-soft:   oklch(93% 0.04 32);
+  --mat:  oklch(50% 0.16 82);        --mat-soft:  oklch(93% 0.045 82);
+  --coa:  oklch(44% 0.15 150);       --coa-soft:  oklch(93% 0.035 150);
+  --se:   oklch(50% 0.16 60);        --se-soft:   oklch(93% 0.045 60);
+  --lab:  oklch(46% 0.15 230);       --lab-soft:  oklch(93% 0.035 230);
+  --act:  oklch(44% 0.03 268);       --act-soft:  oklch(92% 0.015 268);
 }

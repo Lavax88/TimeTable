@@ -83,7 +83,7 @@ function populateSubjectSelect(sel, includeEmpty = true, selectedValue = '') {
     sel.appendChild(emptyOpt);
   }
   for (const [key, details] of Object.entries(_subjects || {})) {
-    if (key !== 'ACT' && key !== 'LABCOMBO') {
+    if (key !== 'ACT' && key !== 'DEPT' && key !== 'MINOR') {
       const opt = document.createElement('m3e-option');
       opt.setAttribute('value', details.name);
       opt.textContent = details.name;
@@ -586,7 +586,7 @@ async function sendToAPI(payload) {
     const result = await res.json();
     if (res.ok) {
       statusEl.textContent = 'Success! Events updated.';
-      statusEl.style.color = 'var(--oop)';
+      statusEl.style.color = 'var(--color-success)';
       if (payload.action === 'add' || payload.action === 'clear_all') {
         document.getElementById('eventRows').querySelectorAll('.event-row').forEach((r, i) => {
           if (i > 0) r.remove();
