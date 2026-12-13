@@ -278,10 +278,9 @@ function renderDailyLogger() {
       return `
       <m3e-button
         variant="${active ? 'filled' : 'outlined'}"
-        toggle
         size="extra-small"
         class="att-status-m3 att-status-m3--${code.toLowerCase()}${active ? ' is-active' : ''}"
-        ${active ? 'selected' : ''}
+        aria-pressed="${active ? 'true' : 'false'}"
         data-status="${code}"
         title="${title}"
         aria-label="${title}"
@@ -324,19 +323,13 @@ function renderDailyLogger() {
           store.clearAttendanceRecord(p.slotKey);
         }
 
-        // Update only this row's buttons in place so M3E animations stay smooth with zero flash
+        // Update only this row's buttons in place (controlled variant + aria-pressed, no toggle double-flip)
         item.querySelectorAll('.att-status-m3').forEach((other) => {
           const isActive = other.dataset.status === nextMark;
           other.classList.toggle('is-active', isActive);
           other.setAttribute('variant', isActive ? 'filled' : 'outlined');
           other.variant = isActive ? 'filled' : 'outlined';
-          if (isActive) {
-            other.setAttribute('selected', '');
-            other.selected = true;
-          } else {
-            other.removeAttribute('selected');
-            other.selected = false;
-          }
+          other.setAttribute('aria-pressed', isActive ? 'true' : 'false');
         });
 
         renderStatsAndGrid();

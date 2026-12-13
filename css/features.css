@@ -206,19 +206,24 @@ m3e-dialog.color-dialog {
   gap: 10px;
 }
 
+#view-attendance {
+  margin-top: calc(var(--space-lg) * -0.75);
+}
+
 .att-sub-tabs {
   display: block;
   margin-bottom: var(--space-sm);
-  --m3e-tab-font-size: 0.82rem;
-  --m3e-tab-icon-size: 18px;
-  --m3e-tab-spacing: 6px;
-  --m3e-tab-padding-start: 10px;
-  --m3e-tab-padding-end: 10px;
+  --m3e-tab-font-size: 0.8rem;
+  --m3e-tab-icon-size: 17px;
+  --m3e-tab-spacing: 5px;
+  --m3e-tab-padding-start: 8px;
+  --m3e-tab-padding-end: 8px;
+  --m3e-tabs-primary-active-indicator-thickness: 2px;
 }
 
 .att-tab-panel {
   display: block;
-  padding-top: var(--space-sm);
+  padding-top: 8px;
 }
 
 /* First-visit onboarding card */
@@ -609,29 +614,33 @@ m3e-dialog.color-dialog {
 .att-status-m3--p.is-active {
   --m3e-filled-button-container-color: #16a34a;
   --m3e-filled-button-label-text-color: #ffffff;
-  --m3e-filled-button-selected-container-color: #16a34a;
-  --m3e-filled-button-selected-label-text-color: #ffffff;
+  --m3e-filled-button-hover-label-text-color: #ffffff;
+  --m3e-filled-button-pressed-label-text-color: #ffffff;
+  --m3e-filled-button-focus-label-text-color: #ffffff;
 }
 
 .att-status-m3--a.is-active {
   --m3e-filled-button-container-color: #e11d48;
   --m3e-filled-button-label-text-color: #ffffff;
-  --m3e-filled-button-selected-container-color: #e11d48;
-  --m3e-filled-button-selected-label-text-color: #ffffff;
+  --m3e-filled-button-hover-label-text-color: #ffffff;
+  --m3e-filled-button-pressed-label-text-color: #ffffff;
+  --m3e-filled-button-focus-label-text-color: #ffffff;
 }
 
 .att-status-m3--dl.is-active {
   --m3e-filled-button-container-color: #0284c7;
   --m3e-filled-button-label-text-color: #ffffff;
-  --m3e-filled-button-selected-container-color: #0284c7;
-  --m3e-filled-button-selected-label-text-color: #ffffff;
+  --m3e-filled-button-hover-label-text-color: #ffffff;
+  --m3e-filled-button-pressed-label-text-color: #ffffff;
+  --m3e-filled-button-focus-label-text-color: #ffffff;
 }
 
 .att-status-m3--c.is-active {
   --m3e-filled-button-container-color: #64748b;
   --m3e-filled-button-label-text-color: #ffffff;
-  --m3e-filled-button-selected-container-color: #64748b;
-  --m3e-filled-button-selected-label-text-color: #ffffff;
+  --m3e-filled-button-hover-label-text-color: #ffffff;
+  --m3e-filled-button-pressed-label-text-color: #ffffff;
+  --m3e-filled-button-focus-label-text-color: #ffffff;
 }
 
 .att-empty-day {
