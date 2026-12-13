@@ -99,12 +99,6 @@
       "subLine": "Department activities & mentoring",
       "chipLabel": "DEPT",
       "accentKey": "ACT"
-    },
-    "MINOR": {
-      "name": "Minor / Honour / Remedial",
-      "subLine": "Optional afternoon session",
-      "chipLabel": "M/H/R",
-      "accentKey": "ACT"
     }
   },
   "SCHEDULE": {
@@ -133,12 +127,6 @@
         "DBMSLAB",
         "",
         3
-      ],
-      [
-        "14:30",
-        "15:30",
-        "MINOR",
-        ""
       ]
     ],
     "Tuesday": [
@@ -177,12 +165,6 @@
         "13:30",
         "MAT",
         ""
-      ],
-      [
-        "14:30",
-        "15:30",
-        "MINOR",
-        ""
       ]
     ],
     "Wednesday": [
@@ -210,12 +192,6 @@
         "OSLAB",
         "",
         3
-      ],
-      [
-        "14:30",
-        "15:30",
-        "MINOR",
-        ""
       ]
     ],
     "Thursday": [
@@ -253,12 +229,6 @@
         "12:45",
         "13:30",
         "DBMS",
-        ""
-      ],
-      [
-        "14:30",
-        "15:30",
-        "MINOR",
         ""
       ]
     ],
@@ -298,12 +268,6 @@
         "13:30",
         "SE",
         ""
-      ],
-      [
-        "14:30",
-        "15:30",
-        "MINOR",
-        ""
       ]
     ],
     "Saturday": [
@@ -337,12 +301,6 @@
         "DEPT",
         "",
         2
-      ],
-      [
-        "14:30",
-        "15:30",
-        "MINOR",
-        ""
       ]
     ]
   }

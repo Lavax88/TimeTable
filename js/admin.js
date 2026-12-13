@@ -25,9 +25,12 @@ const TYPE_LABELS = {
 };
 
 let _subjects = {};
+let _schedule = {};
 let _cachedEvents = [];
 let _holidays = [];
 let _settings = {};
+let _substitutions = [];
+let _remedials = [];
 let rowIdCounter = 1;
 
 function escapeHtml(str) {
@@ -121,6 +124,8 @@ async function handleUnlock() {
       lockScreen.style.display = 'none';
       eventBuilder.style.display = 'flex';
       document.getElementById('holidaysSection').style.display = 'block';
+      document.getElementById('substitutionsSection').style.display = 'block';
+      document.getElementById('remedialsSection').style.display = 'block';
       document.getElementById('examToggleSection').style.display = 'block';
     } else {
       alert(result.error || 'Incorrect password.');
@@ -146,8 +151,13 @@ function applyEventsData(eventsData) {
   const safe = eventsData || {};
   _holidays = safe.HOLIDAYS || [];
   _settings = safe.SETTINGS || {};
+  _substitutions = Array.isArray(safe.SUBSTITUTIONS) ? safe.SUBSTITUTIONS : [];
+  _remedials = Array.isArray(safe.REMEDIALS) ? safe.REMEDIALS : [];
   renderEventsList(safe.EVENTS || []);
   renderHolidaysList();
+  populateSubPeriodSelect();
+  renderSubstitutionsList();
+  renderRemedialsList();
   initExamModeToggle();
 }
 
@@ -163,9 +173,12 @@ async function loadData() {
       eventsData = await eventsRes.json();
     }
     _subjects = data.SUBJECTS || {};
+    _schedule = data.SCHEDULE || {};
 
     document.querySelectorAll('.event-subject').forEach(sel => populateSubjectSelect(sel, true));
     document.querySelectorAll('.series-subject').forEach(sel => populateSubjectSelect(sel, false));
+    populateKeyedSubjectSelect(document.getElementById('subActualSubject'), true);
+    populateKeyedSubjectSelect(document.getElementById('remSubject'), false);
 
     applyEventsData(eventsData);
   } catch (err) {
@@ -185,6 +198,185 @@ function initInitialDatePickers() {
     bindDatePicker(row.querySelector('m3e-datepicker'), row.querySelector('.event-date, .series-date'));
   });
   bindDatePicker(document.getElementById('holidayPicker'), document.getElementById('holidayDate'));
+  const subPicker = document.getElementById('subDatePicker');
+  const subInput = document.getElementById('subDate');
+  bindDatePicker(subPicker, subInput);
+  if (subPicker && !subPicker.dataset.subBound) {
+    subPicker.dataset.subBound = 'true';
+    subPicker.addEventListener('change', () => populateSubPeriodSelect());
+  }
+  bindDatePicker(document.getElementById('remDatePicker'), document.getElementById('remDate'));
+}
+
+function populateKeyedSubjectSelect(sel, includeCancelled = false, selectedValue = '') {
+  if (!sel) return;
+  sel.innerHTML = '';
+  for (const [key, details] of Object.entries(_subjects || {})) {
+    if (key === 'ACT' || key === 'DEPT' || key === 'MINOR') continue;
+    const opt = document.createElement('m3e-option');
+    opt.setAttribute('value', key);
+    opt.textContent = `${details.chipLabel || key} — ${details.name}`;
+    sel.appendChild(opt);
+  }
+  if (includeCancelled) {
+    const cancelOpt = document.createElement('m3e-option');
+    cancelOpt.setAttribute('value', 'CANCELLED');
+    cancelOpt.textContent = 'CANCELLED (No Class)';
+    sel.appendChild(cancelOpt);
+  }
+  if (selectedValue) {
+    setSelectValue(sel, selectedValue);
+  }
+}
+
+function populateSubPeriodSelect(selectedStart = '') {
+  const dateInput = document.getElementById('subDate');
+  const sel = document.getElementById('subPeriod');
+  if (!dateInput || !sel) return;
+  const dateStr = dateInput.value;
+  sel.innerHTML = '';
+  if (!dateStr) {
+    const opt = document.createElement('m3e-option');
+    opt.setAttribute('value', '');
+    opt.setAttribute('disabled', '');
+    opt.textContent = 'Select a date first…';
+    sel.appendChild(opt);
+    return;
+  }
+  const d = window.ScheduleEngine.toLocalDate(dateStr, 12, 0, 0);
+  const dayName = d ? window.ScheduleEngine.DAY_NAMES[d.getDay()] : '';
+  const basePeriods = Array.isArray(_schedule[dayName]) ? _schedule[dayName] : [];
+  const dayRemedials = _remedials.filter(r => r.date === dateStr);
+  const combined = basePeriods.map(p => ({ start: p[0], end: p[1], subject: p[2], isRemedial: false }));
+  dayRemedials.forEach((r) => {
+    const idx = combined.findIndex(p => p.start === r.startTime);
+    const entry = { start: r.startTime, end: r.endTime, subject: r.subject, isRemedial: true };
+    if (idx !== -1) combined[idx] = entry;
+    else combined.push(entry);
+  });
+  combined.sort((a, b) => window.ScheduleEngine.minutesOf(a.start) - window.ScheduleEngine.minutesOf(b.start));
+
+  if (combined.length === 0) {
+    const opt = document.createElement('m3e-option');
+    opt.setAttribute('value', '');
+    opt.setAttribute('disabled', '');
+    opt.textContent = `No classes scheduled (${dayName})`;
+    sel.appendChild(opt);
+    return;
+  }
+  combined.forEach((p) => {
+    const opt = document.createElement('m3e-option');
+    opt.setAttribute('value', p.start);
+    const label = `${fmt(p.start)}–${fmt(p.end)} · ${p.subject}${p.isRemedial ? ' (Remedial)' : ''}`;
+    opt.textContent = label;
+    sel.appendChild(opt);
+  });
+  if (selectedStart) {
+    setSelectValue(sel, selectedStart);
+  }
+}
+
+function renderSubstitutionsList() {
+  const listEl = document.getElementById('substitutionsList');
+  if (!listEl) return;
+  if (!_substitutions.length) {
+    listEl.innerHTML = '<p class="admin-muted-text">No substitutions recorded.</p>';
+    return;
+  }
+  const sorted = [..._substitutions].sort((a, b) => `${b.date}|${b.startTime}`.localeCompare(`${a.date}|${a.startTime}`));
+  listEl.innerHTML = '';
+  sorted.forEach((sub) => {
+    const row = document.createElement('div');
+    row.className = 'admin-sub-item';
+    const subjLabel = sub.actualSubject === 'CANCELLED'
+      ? 'CANCELLED (No Class)'
+      : ((_subjects[sub.actualSubject] && _subjects[sub.actualSubject].name) || sub.actualSubject);
+    row.innerHTML = `
+      <div class="admin-sub-meta">
+        <strong>${escapeHtml(sub.date)} · ${escapeHtml(fmt(sub.startTime))}</strong>
+        <span>→ ${escapeHtml(subjLabel)}${sub.note ? ` · ${escapeHtml(sub.note)}` : ''}</span>
+      </div>
+      <div class="admin-sub-actions">
+        <m3e-button variant="text" class="sub-edit-btn">Edit</m3e-button>
+        <m3e-button variant="text" class="sub-del-btn">Delete</m3e-button>
+      </div>
+    `;
+    row.querySelector('.sub-edit-btn').addEventListener('click', () => {
+      document.getElementById('subDate').value = sub.date;
+      notifyFieldState(document.getElementById('subDate'));
+      populateSubPeriodSelect(sub.startTime);
+      setSelectValue(document.getElementById('subActualSubject'), sub.actualSubject);
+      document.getElementById('subNote').value = sub.note || '';
+      notifyFieldState(document.getElementById('subNote'));
+    });
+    row.querySelector('.sub-del-btn').addEventListener('click', () => {
+      if (!pwdInput.value) {
+        alert('Please enter the Admin Password at the top first.');
+        return;
+      }
+      if (confirm(`Delete substitution on ${sub.date} at ${fmt(sub.startTime)}?`)) {
+        sendToAPI({
+          password: pwdInput.value,
+          action: 'delete_substitution',
+          date: sub.date,
+          startTime: sub.startTime,
+        });
+      }
+    });
+    listEl.appendChild(row);
+  });
+}
+
+function renderRemedialsList() {
+  const listEl = document.getElementById('remedialsList');
+  if (!listEl) return;
+  if (!_remedials.length) {
+    listEl.innerHTML = '<p class="admin-muted-text">No remedial sessions scheduled.</p>';
+    return;
+  }
+  const sorted = [..._remedials].sort((a, b) => `${b.date}|${b.startTime}`.localeCompare(`${a.date}|${a.startTime}`));
+  listEl.innerHTML = '';
+  sorted.forEach((rem) => {
+    const row = document.createElement('div');
+    row.className = 'admin-sub-item';
+    const subjLabel = (_subjects[rem.subject] && _subjects[rem.subject].name) || rem.subject;
+    row.innerHTML = `
+      <div class="admin-sub-meta">
+        <strong>${escapeHtml(rem.date)} · ${escapeHtml(fmt(rem.startTime))}–${escapeHtml(fmt(rem.endTime))}</strong>
+        <span>${escapeHtml(subjLabel)} (Remedial)${rem.note ? ` · ${escapeHtml(rem.note)}` : ''}</span>
+      </div>
+      <div class="admin-sub-actions">
+        <m3e-button variant="text" class="rem-edit-btn">Edit</m3e-button>
+        <m3e-button variant="text" class="rem-del-btn">Delete</m3e-button>
+      </div>
+    `;
+    row.querySelector('.rem-edit-btn').addEventListener('click', () => {
+      document.getElementById('remDate').value = rem.date;
+      notifyFieldState(document.getElementById('remDate'));
+      setSelectValue(document.getElementById('remSubject'), rem.subject);
+      document.getElementById('remStartTime').value = rem.startTime;
+      document.getElementById('remEndTime').value = rem.endTime;
+      document.getElementById('remNote').value = rem.note || '';
+      notifyFieldState(document.getElementById('remStartTime'));
+      notifyFieldState(document.getElementById('remEndTime'));
+      notifyFieldState(document.getElementById('remNote'));
+    });
+    row.querySelector('.rem-del-btn').addEventListener('click', () => {
+      if (!pwdInput.value) {
+        alert('Please enter the Admin Password at the top first.');
+        return;
+      }
+      if (confirm(`Delete remedial on ${rem.date} at ${fmt(rem.startTime)}?`)) {
+        sendToAPI({
+          password: pwdInput.value,
+          action: 'delete_remedial',
+          date: rem.date,
+          startTime: rem.startTime,
+        });
+      }
+    });
+    listEl.appendChild(row);
+  });
 }
 
 function updateRowFields(row) {
@@ -610,7 +802,58 @@ async function sendToAPI(payload) {
       if (result && result.data) {
         applyEventsData(result.data);
       } else {
-        await loadData();
+        await const saveSubBtn = document.getElementById('saveSubBtn');
+if (saveSubBtn) {
+  saveSubBtn.addEventListener('click', () => {
+    const date = document.getElementById('subDate').value;
+    const startTime = document.getElementById('subPeriod').value;
+    const actualSubject = document.getElementById('subActualSubject').value;
+    const note = document.getElementById('subNote').value.trim();
+    if (!date || !startTime || !actualSubject) {
+      alert('Please select a date, period, and actual subject.');
+      return;
+    }
+    if (!pwdInput.value) {
+      alert('Please enter the Admin Password at the top first.');
+      return;
+    }
+    sendToAPI({
+      password: pwdInput.value,
+      action: 'upsert_substitution',
+      substitution: { date, startTime, actualSubject, note },
+    });
+  });
+}
+
+const saveRemBtn = document.getElementById('saveRemBtn');
+if (saveRemBtn) {
+  saveRemBtn.addEventListener('click', () => {
+    const date = document.getElementById('remDate').value;
+    const subject = document.getElementById('remSubject').value;
+    const startTime = document.getElementById('remStartTime').value.trim() || '14:30';
+    const endTime = document.getElementById('remEndTime').value.trim() || '15:30';
+    const note = document.getElementById('remNote').value.trim();
+    if (!date || !subject) {
+      alert('Please select a date and subject for the remedial session.');
+      return;
+    }
+    if (!isValidTimeKey(startTime) || !isValidTimeKey(endTime)) {
+      alert('Start and end times must be in HH:MM (24-hour) format.');
+      return;
+    }
+    if (!pwdInput.value) {
+      alert('Please enter the Admin Password at the top first.');
+      return;
+    }
+    sendToAPI({
+      password: pwdInput.value,
+      action: 'upsert_remedial',
+      remedial: { date, startTime, endTime, subject, weight: 1, note },
+    });
+  });
+}
+
+loadData();
       }
     } else {
       statusEl.textContent = result.error || 'Authentication failed.';
@@ -772,6 +1015,57 @@ function initExamModeToggle() {
       });
     });
   }
+}
+
+const saveSubBtn = document.getElementById('saveSubBtn');
+if (saveSubBtn) {
+  saveSubBtn.addEventListener('click', () => {
+    const date = document.getElementById('subDate').value;
+    const startTime = document.getElementById('subPeriod').value;
+    const actualSubject = document.getElementById('subActualSubject').value;
+    const note = document.getElementById('subNote').value.trim();
+    if (!date || !startTime || !actualSubject) {
+      alert('Please select a date, period, and actual subject.');
+      return;
+    }
+    if (!pwdInput.value) {
+      alert('Please enter the Admin Password at the top first.');
+      return;
+    }
+    sendToAPI({
+      password: pwdInput.value,
+      action: 'upsert_substitution',
+      substitution: { date, startTime, actualSubject, note },
+    });
+  });
+}
+
+const saveRemBtn = document.getElementById('saveRemBtn');
+if (saveRemBtn) {
+  saveRemBtn.addEventListener('click', () => {
+    const date = document.getElementById('remDate').value;
+    const subject = document.getElementById('remSubject').value;
+    const startTime = document.getElementById('remStartTime').value.trim() || '14:30';
+    const endTime = document.getElementById('remEndTime').value.trim() || '15:30';
+    const note = document.getElementById('remNote').value.trim();
+    if (!date || !subject) {
+      alert('Please select a date and subject for the remedial session.');
+      return;
+    }
+    if (!isValidTimeKey(startTime) || !isValidTimeKey(endTime)) {
+      alert('Start and end times must be in HH:MM (24-hour) format.');
+      return;
+    }
+    if (!pwdInput.value) {
+      alert('Please enter the Admin Password at the top first.');
+      return;
+    }
+    sendToAPI({
+      password: pwdInput.value,
+      action: 'upsert_remedial',
+      remedial: { date, startTime, endTime, subject, weight: 1, note },
+    });
+  });
 }
 
 loadData();

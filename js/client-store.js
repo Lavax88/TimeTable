@@ -198,6 +198,174 @@
     } catch (_) {}
   }
 
+  // --- Attendance Tracker (Personal, localStorage) ---
+  const ATTENDANCE_KEYS = {
+    profile: 'timetableAttendanceProfile',
+    records: 'timetableAttendanceRecords',
+    localSubs: 'timetableAttendanceLocalSubs',
+    offsets: 'timetableAttendanceOffsets',
+  };
+
+  function getAttendanceProfile() {
+    const val = local.getItem(ATTENDANCE_KEYS.profile);
+    return val === 'boys' || val === 'girls' ? val : null;
+  }
+
+  function setAttendanceProfile(profile) {
+    if (profile === 'boys' || profile === 'girls') {
+      local.setItem(ATTENDANCE_KEYS.profile, profile);
+    } else {
+      local.removeItem(ATTENDANCE_KEYS.profile);
+    }
+  }
+
+  function getAttendanceRecords() {
+    const parsed = safeJsonParse(local.getItem(ATTENDANCE_KEYS.records), {});
+    return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
+  }
+
+  function setAttendanceRecord(slotKey, status) {
+    if (!slotKey) return;
+    const records = getAttendanceRecords();
+    if (!status) {
+      delete records[slotKey];
+    } else {
+      records[slotKey] = status;
+    }
+    local.setItem(ATTENDANCE_KEYS.records, JSON.stringify(records));
+  }
+
+  function clearAttendanceRecord(slotKey) {
+    setAttendanceRecord(slotKey, null);
+  }
+
+  function setAttendanceRecordsBulk(map) {
+    if (!map || typeof map !== 'object') return;
+    const records = getAttendanceRecords();
+    for (const [k, v] of Object.entries(map)) {
+      if (!v) {
+        delete records[k];
+      } else {
+        records[k] = v;
+      }
+    }
+    local.setItem(ATTENDANCE_KEYS.records, JSON.stringify(records));
+  }
+
+  function getLocalSubstitutions() {
+    const parsed = safeJsonParse(local.getItem(ATTENDANCE_KEYS.localSubs), {});
+    return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
+  }
+
+  function setLocalSubstitution(slotKey, subObj) {
+    if (!slotKey) return;
+    const subs = getLocalSubstitutions();
+    if (!subObj || !subObj.actualSubject) {
+      delete subs[slotKey];
+    } else {
+      subs[slotKey] = {
+        actualSubject: String(subObj.actualSubject).trim(),
+        note: subObj.note ? String(subObj.note).trim().slice(0, 120) : '',
+      };
+    }
+    local.setItem(ATTENDANCE_KEYS.localSubs, JSON.stringify(subs));
+  }
+
+  function clearLocalSubstitution(slotKey) {
+    setLocalSubstitution(slotKey, null);
+  }
+
+  function getAttendanceOffsets() {
+    const parsed = safeJsonParse(local.getItem(ATTENDANCE_KEYS.offsets), {});
+    return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
+  }
+
+  function setAttendanceOffset(subjectKey, attended, total) {
+    if (!subjectKey) return;
+    const offsets = getAttendanceOffsets();
+    const a = Math.max(0, Math.floor(Number(attended) || 0));
+    const t = Math.max(a, Math.floor(Number(total) || 0));
+    if (a === 0 && t === 0) {
+      delete offsets[subjectKey];
+    } else {
+      offsets[subjectKey] = { attended: a, total: t };
+    }
+    local.setItem(ATTENDANCE_KEYS.offsets, JSON.stringify(offsets));
+  }
+
+  function exportAttendanceData() {
+    return {
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      profile: getAttendanceProfile(),
+      records: getAttendanceRecords(),
+      localSubs: getLocalSubstitutions(),
+      offsets: getAttendanceOffsets(),
+    };
+  }
+
+  function importAttendanceData(payload) {
+    if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
+      return { ok: false, error: 'Backup file must be a JSON object.' };
+    }
+    if (payload.records !== undefined && (typeof payload.records !== 'object' || payload.records === null || Array.isArray(payload.records))) {
+      return { ok: false, error: 'Invalid records format in backup file.' };
+    }
+    if (payload.localSubs !== undefined && (typeof payload.localSubs !== 'object' || payload.localSubs === null || Array.isArray(payload.localSubs))) {
+      return { ok: false, error: 'Invalid localSubs format in backup file.' };
+    }
+    if (payload.offsets !== undefined && (typeof payload.offsets !== 'object' || payload.offsets === null || Array.isArray(payload.offsets))) {
+      return { ok: false, error: 'Invalid offsets format in backup file.' };
+    }
+
+    const slotRe = /^\d{4}-\d{2}-\d{2}\|([01]\d|2[0-3]):[0-5]\d$/;
+    const validStatuses = ['P', 'A', 'DL', 'C'];
+
+    const cleanRecords = {};
+    for (const [k, v] of Object.entries(payload.records || {})) {
+      if (slotRe.test(k) && validStatuses.includes(v)) {
+        cleanRecords[k] = v;
+      }
+    }
+
+    const cleanLocalSubs = {};
+    for (const [k, v] of Object.entries(payload.localSubs || {})) {
+      if (slotRe.test(k) && v && typeof v === 'object' && typeof v.actualSubject === 'string' && v.actualSubject.trim()) {
+        cleanLocalSubs[k] = {
+          actualSubject: v.actualSubject.trim(),
+          note: typeof v.note === 'string' ? v.note.trim().slice(0, 120) : '',
+        };
+      }
+    }
+
+    const cleanOffsets = {};
+    for (const [subj, v] of Object.entries(payload.offsets || {})) {
+      if (typeof subj === 'string' && subj.trim() && v && typeof v === 'object') {
+        const a = Math.max(0, Math.floor(Number(v.attended) || 0));
+        const t = Math.max(a, Math.floor(Number(v.total) || 0));
+        if (a > 0 || t > 0) {
+          cleanOffsets[subj.trim()] = { attended: a, total: t };
+        }
+      }
+    }
+
+    if (payload.profile === 'boys' || payload.profile === 'girls') {
+      local.setItem(ATTENDANCE_KEYS.profile, payload.profile);
+    }
+    local.setItem(ATTENDANCE_KEYS.records, JSON.stringify(cleanRecords));
+    local.setItem(ATTENDANCE_KEYS.localSubs, JSON.stringify(cleanLocalSubs));
+    local.setItem(ATTENDANCE_KEYS.offsets, JSON.stringify(cleanOffsets));
+
+    return {
+      ok: true,
+      summary: {
+        recordCount: Object.keys(cleanRecords).length,
+        localSubCount: Object.keys(cleanLocalSubs).length,
+        offsetCount: Object.keys(cleanOffsets).length,
+      },
+    };
+  }
+
   return {
     getTheme,
     setTheme,
@@ -220,5 +388,18 @@
     setDevViewport,
     getCachedTimetableData,
     setCachedTimetableData,
+    getAttendanceProfile,
+    setAttendanceProfile,
+    getAttendanceRecords,
+    setAttendanceRecord,
+    clearAttendanceRecord,
+    setAttendanceRecordsBulk,
+    getLocalSubstitutions,
+    setLocalSubstitution,
+    clearLocalSubstitution,
+    getAttendanceOffsets,
+    setAttendanceOffset,
+    exportAttendanceData,
+    importAttendanceData,
   };
 });

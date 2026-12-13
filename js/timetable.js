@@ -36,6 +36,8 @@ let _SCHEDULE = null;
 let _events = [];
 let _holidays = [];
 let _settings = {};
+let _substitutions = [];
+let _remedials = [];
 let _lastCheckedDate = new Date().toDateString();
 let _lastBadgeMinute = -1;
 let _onHolidaysUpdated = null;
@@ -227,12 +229,26 @@ async function loadEvents() {
     _events = data.EVENTS || [];
     _holidays = data.HOLIDAYS || [];
     _settings = data.SETTINGS || {};
+    _substitutions = Array.isArray(data.SUBSTITUTIONS) ? data.SUBSTITUTIONS : [];
+    _remedials = Array.isArray(data.REMEDIALS) ? data.REMEDIALS : [];
   } catch (e) {
     console.error('Failed to load events:', e);
     _events = [];
     _holidays = [];
     _settings = {};
+    _substitutions = [];
+    _remedials = [];
   }
+  const detail = {
+    subjects: _SUBJECTS,
+    schedule: _SCHEDULE,
+    accent: _ACCENT,
+    holidays: _holidays,
+    substitutions: _substitutions,
+    remedials: _remedials,
+  };
+  window.__timetableData = detail;
+  window.dispatchEvent(new CustomEvent('timetable:data', { detail }));
   renderEvents();
   checkExamMode();
   if (typeof _onHolidaysUpdated === 'function') _onHolidaysUpdated();
@@ -402,7 +418,13 @@ async function initTimetableApp() {
         panel.appendChild(banner);
       }
 
-      const rawPeriods = _SCHEDULE[day];
+      const panelDateObj = getDateForWeekDay(day, now);
+      const panelDateKey = panelDateObj ? formatDateKey(panelDateObj) : '';
+      const dayRemedials = panelDateKey ? _remedials.filter(r => r && r.date === panelDateKey) : [];
+      const basePeriods = _SCHEDULE[day] || [];
+      const rawPeriods = (window.AttendanceEngine && dayRemedials.length > 0)
+        ? window.AttendanceEngine.mergeRemedialsIntoSchedulePeriods(basePeriods, dayRemedials)
+        : basePeriods;
       if (!rawPeriods || rawPeriods.length === 0) {
         panel.insertAdjacentHTML('beforeend', '<div class="free-note">No classes scheduled.</div>');
         panelsTrack.appendChild(panel);
@@ -443,8 +465,10 @@ async function initTimetableApp() {
         }
 
         const subjData = _SUBJECTS[key];
+        if (!subjData) return;
         const accent = _ACCENT[subjData.accentKey];
         const extraNote = note || '';
+        const isRemedial = Boolean(p[5]);
         const isNow = classDay && nowMinutes >= minutesOf(start) && nowMinutes < minutesOf(end);
         const dividerCount = subCount > 1 ? subCount : 1;
         const dividersHtml = getDividers(dividerCount).map(pos =>
@@ -467,7 +491,7 @@ async function initTimetableApp() {
               <span>${fmt(end)}</span>
             </div>
           </div>
-          ${isNow ? '<span slot="overline" class="now-tag">Ongoing lecture</span>' : ''}
+          ${isNow ? '<span slot="overline" class="now-tag">Ongoing lecture</span>' : (isRemedial ? '<span slot="overline" class="remedial-tag">Remedial</span>' : '')}
           <span class="subj-name">${escapeHtml(subjData.name)}${extraNote ? ` <span class="subj-note">(${escapeHtml(extraNote)})</span>` : ''}</span>
           <div slot="supporting-text">
             <span class="subj-sub">${formatSubjectSubLine(subjData)}</span>
@@ -807,8 +831,16 @@ async function initTimetableApp() {
       }
 
       const inExamMode = document.body.classList.contains('exam-mode');
+      const todayKey = formatDateKey(t);
+      const todayRemedials = _remedials.filter(r => r && r.date === todayKey);
+      const scheduleForTimeline = (window.AttendanceEngine && todayRemedials.length > 0)
+        ? {
+          ..._SCHEDULE,
+          [todayName]: window.AttendanceEngine.mergeRemedialsIntoSchedulePeriods(_SCHEDULE[todayName] || [], todayRemedials),
+        }
+        : _SCHEDULE;
       const timeline = getDayTimelineState({
-        schedule: _SCHEDULE,
+        schedule: scheduleForTimeline,
         holidays: _holidays,
         referenceDate: t,
         inExamMode,

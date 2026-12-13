@@ -60,6 +60,60 @@ function normalizeEventInput(raw, existing = null) {
   return normalized;
 }
 
+function normalizeSubstitutionInput(raw) {
+  if (!raw || typeof raw !== 'object') {
+    throw new RepositoryError('Invalid substitution payload.', 400);
+  }
+  const date = typeof raw.date === 'string' ? raw.date.trim() : '';
+  const startTime = typeof raw.startTime === 'string' ? raw.startTime.trim() : '';
+  const actualSubject = typeof raw.actualSubject === 'string' ? raw.actualSubject.trim() : '';
+  const note = typeof raw.note === 'string' ? raw.note.trim().slice(0, 120) : '';
+
+  if (!ScheduleEngine.isValidDateKey(date)) {
+    throw new RepositoryError('Substitution date must be in YYYY-MM-DD format.', 400);
+  }
+  if (!ScheduleEngine.isValidTimeKey(startTime)) {
+    throw new RepositoryError('Substitution startTime must be in HH:MM (24-hour) format.', 400);
+  }
+  if (!actualSubject) {
+    throw new RepositoryError('Substitution requires an actualSubject (or CANCELLED).', 400);
+  }
+
+  const out = { date, startTime, actualSubject };
+  if (note) out.note = note;
+  return out;
+}
+
+function normalizeRemedialInput(raw) {
+  if (!raw || typeof raw !== 'object') {
+    throw new RepositoryError('Invalid remedial payload.', 400);
+  }
+  const date = typeof raw.date === 'string' ? raw.date.trim() : '';
+  const startTime = typeof raw.startTime === 'string' && raw.startTime.trim() ? raw.startTime.trim() : '14:30';
+  const endTime = typeof raw.endTime === 'string' && raw.endTime.trim() ? raw.endTime.trim() : '15:30';
+  const subject = typeof raw.subject === 'string' ? raw.subject.trim() : '';
+  const note = typeof raw.note === 'string' ? raw.note.trim().slice(0, 120) : '';
+  const weightRaw = raw.weight !== undefined ? Number(raw.weight) : 1;
+  const weight = Number.isInteger(weightRaw) && weightRaw > 0 ? weightRaw : 1;
+
+  if (!ScheduleEngine.isValidDateKey(date)) {
+    throw new RepositoryError('Remedial date must be in YYYY-MM-DD format.', 400);
+  }
+  if (!ScheduleEngine.isValidTimeKey(startTime) || !ScheduleEngine.isValidTimeKey(endTime)) {
+    throw new RepositoryError('Remedial startTime and endTime must be in HH:MM (24-hour) format.', 400);
+  }
+  if (ScheduleEngine.minutesOf(endTime) <= ScheduleEngine.minutesOf(startTime)) {
+    throw new RepositoryError('Remedial endTime must be after startTime.', 400);
+  }
+  if (!subject) {
+    throw new RepositoryError('Remedial requires a subject.', 400);
+  }
+
+  const out = { date, startTime, endTime, subject, weight };
+  if (note) out.note = note;
+  return out;
+}
+
 function findEventIndex(events, { targetTitle, targetDate, targetSubject }) {
   if (targetSubject !== undefined && targetSubject !== '') {
     const idx = events.findIndex(
@@ -71,7 +125,7 @@ function findEventIndex(events, { targetTitle, targetDate, targetSubject }) {
 }
 
 class InMemoryAdapter {
-  constructor(initialData = { EVENTS: [], HOLIDAYS: [], SETTINGS: {} }) {
+  constructor(initialData = { EVENTS: [], HOLIDAYS: [], SETTINGS: {}, SUBSTITUTIONS: [], REMEDIALS: [] }) {
     this.data = JSON.parse(JSON.stringify(initialData));
   }
 
@@ -94,7 +148,7 @@ class EdgeConfigAdapter {
 
   async read() {
     if (!this.edgeConfigEnv) {
-      return { EVENTS: [], HOLIDAYS: [], SETTINGS: {} };
+      return { EVENTS: [], HOLIDAYS: [], SETTINGS: {}, SUBSTITUTIONS: [], REMEDIALS: [] };
     }
     const { get } = require('@vercel/edge-config');
     const data = await get('events');
@@ -102,6 +156,8 @@ class EdgeConfigAdapter {
       EVENTS: (data && data.EVENTS) || [],
       HOLIDAYS: (data && data.HOLIDAYS) || [],
       SETTINGS: (data && data.SETTINGS) || {},
+      SUBSTITUTIONS: (data && data.SUBSTITUTIONS) || [],
+      REMEDIALS: (data && data.REMEDIALS) || [],
     };
   }
 
@@ -155,6 +211,8 @@ class EventsRepository {
     const rawEvents = data.EVENTS || [];
     const holidays = data.HOLIDAYS || [];
     const settings = data.SETTINGS || {};
+    const substitutions = data.SUBSTITUTIONS || [];
+    const remedials = data.REMEDIALS || [];
 
     const activeEvents = rawEvents.filter(e => !this.isExpired(e, referenceTime));
 
@@ -164,6 +222,8 @@ class EventsRepository {
           EVENTS: activeEvents,
           HOLIDAYS: holidays,
           SETTINGS: settings,
+          SUBSTITUTIONS: substitutions,
+          REMEDIALS: remedials,
         });
       } catch (err) {
         console.error('EventsRepository auto-prune failed:', err.message || err);
@@ -174,6 +234,8 @@ class EventsRepository {
       EVENTS: activeEvents,
       HOLIDAYS: holidays,
       SETTINGS: settings,
+      SUBSTITUTIONS: substitutions,
+      REMEDIALS: remedials,
     };
   }
 
@@ -185,6 +247,8 @@ class EventsRepository {
     current.EVENTS = (current.EVENTS || []).filter(e => !this.isExpired(e, referenceTime));
     current.HOLIDAYS = current.HOLIDAYS || [];
     current.SETTINGS = current.SETTINGS || {};
+    current.SUBSTITUTIONS = Array.isArray(current.SUBSTITUTIONS) ? current.SUBSTITUTIONS : [];
+    current.REMEDIALS = Array.isArray(current.REMEDIALS) ? current.REMEDIALS : [];
 
     switch (action) {
       case 'add': {
@@ -261,6 +325,52 @@ class EventsRepository {
         current.SETTINGS = nextSettings;
         break;
       }
+      case 'upsert_substitution': {
+        const sub = normalizeSubstitutionInput(body.substitution || body);
+        const idx = current.SUBSTITUTIONS.findIndex(
+          s => s.date === sub.date && s.startTime === sub.startTime
+        );
+        if (idx !== -1) {
+          current.SUBSTITUTIONS[idx] = sub;
+        } else {
+          current.SUBSTITUTIONS.push(sub);
+        }
+        break;
+      }
+      case 'delete_substitution': {
+        const date = typeof body.date === 'string' ? body.date.trim() : '';
+        const startTime = typeof body.startTime === 'string' ? body.startTime.trim() : '';
+        if (!ScheduleEngine.isValidDateKey(date) || !ScheduleEngine.isValidTimeKey(startTime)) {
+          throw new RepositoryError('delete_substitution requires valid date (YYYY-MM-DD) and startTime (HH:MM).', 400);
+        }
+        current.SUBSTITUTIONS = current.SUBSTITUTIONS.filter(
+          s => !(s.date === date && s.startTime === startTime)
+        );
+        break;
+      }
+      case 'upsert_remedial': {
+        const rem = normalizeRemedialInput(body.remedial || body);
+        const idx = current.REMEDIALS.findIndex(
+          r => r.date === rem.date && r.startTime === rem.startTime
+        );
+        if (idx !== -1) {
+          current.REMEDIALS[idx] = rem;
+        } else {
+          current.REMEDIALS.push(rem);
+        }
+        break;
+      }
+      case 'delete_remedial': {
+        const date = typeof body.date === 'string' ? body.date.trim() : '';
+        const startTime = typeof body.startTime === 'string' ? body.startTime.trim() : '';
+        if (!ScheduleEngine.isValidDateKey(date) || !ScheduleEngine.isValidTimeKey(startTime)) {
+          throw new RepositoryError('delete_remedial requires valid date (YYYY-MM-DD) and startTime (HH:MM).', 400);
+        }
+        current.REMEDIALS = current.REMEDIALS.filter(
+          r => !(r.date === date && r.startTime === startTime)
+        );
+        break;
+      }
       default:
         throw new RepositoryError(`Unknown action: ${action}`, 400);
     }
@@ -269,6 +379,8 @@ class EventsRepository {
       EVENTS: current.EVENTS,
       HOLIDAYS: current.HOLIDAYS,
       SETTINGS: current.SETTINGS,
+      SUBSTITUTIONS: current.SUBSTITUTIONS,
+      REMEDIALS: current.REMEDIALS,
     };
 
     await this.adapter.write(updatedState);
