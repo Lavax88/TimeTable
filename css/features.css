@@ -292,8 +292,8 @@ m3e-dialog.color-dialog {
 
 .att-summary-gauge {
   position: relative;
-  width: 92px;
-  height: 92px;
+  width: 100px;
+  height: 100px;
   flex-shrink: 0;
   display: flex;
   align-items: center;
@@ -301,14 +301,17 @@ m3e-dialog.color-dialog {
 }
 
 .att-summary-gauge m3e-circular-progress-indicator {
-  --m3e-circular-progress-indicator-size: 92px;
+  width: 100px;
+  height: 100px;
+  --m3e-circular-wavy-progress-indicator-diameter: 100px;
+  --m3e-circular-flat-progress-indicator-diameter: 100px;
   --m3e-circular-progress-indicator-thickness: 7px;
-  --m3e-circular-progress-indicator-active-indicator-color: var(--md-sys-color-primary);
-  --m3e-circular-progress-indicator-track-color: var(--md-sys-color-surface-container-highest);
+  --m3e-progress-indicator-color: var(--md-sys-color-primary);
+  --m3e-progress-indicator-track-color: var(--md-sys-color-surface-container-highest);
 }
 
 .att-summary-gauge m3e-circular-progress-indicator.is-risk {
-  --m3e-circular-progress-indicator-active-indicator-color: #e11d48;
+  --m3e-progress-indicator-color: #e11d48;
 }
 
 .att-summary-gauge-val {
@@ -317,6 +320,7 @@ m3e-dialog.color-dialog {
   font-size: 1.25rem;
   font-weight: 700;
   color: var(--md-sys-color-on-surface);
+  pointer-events: none;
 }
 
 .att-summary-details {
@@ -703,12 +707,19 @@ m3e-dialog.att-dialog {
   }
 
   .att-summary-gauge {
-    width: 78px;
-    height: 78px;
+    width: 88px;
+    height: 88px;
   }
 
   .att-summary-gauge m3e-circular-progress-indicator {
-    --m3e-circular-progress-indicator-size: 78px;
+    width: 88px;
+    height: 88px;
+    --m3e-circular-wavy-progress-indicator-diameter: 88px;
+    --m3e-circular-flat-progress-indicator-diameter: 88px;
+  }
+
+  .att-summary-gauge-val {
+    font-size: 1.1rem;
   }
 
   .att-date-field {
