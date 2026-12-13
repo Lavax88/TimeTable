@@ -244,6 +244,7 @@ async function loadEvents() {
     subjects: _SUBJECTS,
     schedule: _SCHEDULE,
     accent: _ACCENT,
+    events: _events,
     holidays: _holidays,
     substitutions: _substitutions,
     remedials: _remedials,

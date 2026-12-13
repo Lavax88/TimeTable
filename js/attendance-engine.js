@@ -97,7 +97,64 @@
     return ScheduleEngine.isClassDay(dayName, d, holidays);
   }
 
-  function getRawSchedulePeriodsForDate(dateStr, schedule = {}, holidays = [], remedials = []) {
+  function findSubjectKeyByNameOrKey(value, subjectsMap = {}) {
+    if (!value) return '';
+    const trimmed = String(value).trim();
+    if (subjectsMap && Object.prototype.hasOwnProperty.call(subjectsMap, trimmed)) {
+      return trimmed;
+    }
+    const lower = trimmed.toLowerCase();
+    for (const [key, details] of Object.entries(subjectsMap || {})) {
+      if (details && details.name && details.name.trim().toLowerCase() === lower) {
+        return key;
+      }
+      if (details && details.chipLabel && details.chipLabel.trim().toLowerCase() === lower) {
+        return key;
+      }
+    }
+    return '';
+  }
+
+  function getExamPeriodsForDate(dateStr, events = [], subjectsMap = {}) {
+    if (!Array.isArray(events) || events.length === 0) return [];
+    const matched = events.filter(ev => ev && ev.date === dateStr && ev.type === 'exam');
+    if (matched.length === 0) return [];
+
+    const periods = [];
+    for (const ev of matched) {
+      const subjectKey = findSubjectKeyByNameOrKey(ev.subject, subjectsMap);
+      if (!isTrackedSubject(subjectKey)) continue;
+      const startTime = (ScheduleEngine && ScheduleEngine.isValidTimeKey(ev.time)) ? ev.time : '09:00';
+      const startMin = ScheduleEngine ? ScheduleEngine.minutesOf(startTime) : 540;
+      const endMin = Math.min(23 * 60 + 59, startMin + 180);
+      const endH = String(Math.floor(endMin / 60)).padStart(2, '0');
+      const endM = String(endMin % 60).padStart(2, '0');
+      periods.push({
+        start: startTime,
+        end: `${endH}:${endM}`,
+        subject: subjectKey,
+        label: ev.title || 'Series Exam',
+        weight: 6,
+        isRemedial: false,
+        isExam: true,
+        note: ev.title || 'Series Exam (6h)',
+      });
+    }
+    return periods;
+  }
+
+  function getRawSchedulePeriodsForDate(dateStr, schedule = {}, holidays = [], remedials = [], events = [], subjectsMap = {}) {
+    // Holidays override everything (including regular classes and exams).
+    if (ScheduleEngine && ScheduleEngine.isHolidayDate(dateStr, holidays)) {
+      return [];
+    }
+
+    // Series exam days grant 6h attendance for the exam subject instead of the regular schedule.
+    const examPeriods = getExamPeriodsForDate(dateStr, events, subjectsMap);
+    if (examPeriods.length > 0) {
+      return examPeriods;
+    }
+
     const dayName = getDayNameForDate(dateStr);
     const hasRegularClass = isWorkingDayDate(dateStr, holidays);
     const basePeriods = hasRegularClass && Array.isArray(schedule[dayName])
@@ -190,6 +247,7 @@
       hourSubjects,
       weight,
       isRemedial: Boolean(period.isRemedial),
+      isExam: Boolean(period.isExam),
       isSubstituted,
       subSource,
       isCancelled,
@@ -197,10 +255,10 @@
     };
   }
 
-  function getPeriodsForDate(dateStr, schedule = {}, subjectsMap = {}, holidays = [], adminSubs = [], localSubs = {}, remedials = []) {
+  function getPeriodsForDate(dateStr, schedule = {}, subjectsMap = {}, holidays = [], adminSubs = [], localSubs = {}, remedials = [], events = []) {
     const adminSubsMap = normalizeSubArrayToMap(adminSubs);
     const localSubsMap = normalizeSubArrayToMap(localSubs);
-    const raw = getRawSchedulePeriodsForDate(dateStr, schedule, holidays, remedials);
+    const raw = getRawSchedulePeriodsForDate(dateStr, schedule, holidays, remedials, events, subjectsMap);
 
     const resolved = [];
     for (const p of raw) {
@@ -286,6 +344,7 @@
     adminSubs = [],
     localSubs = {},
     remedials = [],
+    events = [],
     offsets = {},
     thresholdPercent = THRESHOLDS.boys,
   } = {}) {
@@ -324,7 +383,7 @@
     }
 
     for (const [dateStr, entries] of recordsByDate.entries()) {
-      const rawPeriods = getRawSchedulePeriodsForDate(dateStr, schedule, holidays, remedials);
+      const rawPeriods = getRawSchedulePeriodsForDate(dateStr, schedule, holidays, remedials, events, subjects);
       if (rawPeriods.length === 0) continue;
 
       const periodByStart = new Map();
@@ -474,6 +533,8 @@
     normalizeSubArrayToMap,
     getDayNameForDate,
     isWorkingDayDate,
+    findSubjectKeyByNameOrKey,
+    getExamPeriodsForDate,
     getRawSchedulePeriodsForDate,
     resolvePeriodForDate,
     getPeriodsForDate,

@@ -578,6 +578,16 @@ m3e-dialog.color-dialog {
   color: #d97706;
 }
 
+.att-mini-badge--exam {
+  background: color-mix(in srgb, #7c3aed 20%, transparent);
+  color: #a78bfa;
+}
+
+.att-holiday-callout {
+  display: block;
+  margin-top: 4px;
+}
+
 .att-mini-badge--remedial,
 .remedial-tag {
   background: color-mix(in srgb, #0284c7 20%, transparent);

@@ -190,3 +190,42 @@ test('AttendanceEngine - per-hour lab substitution splits 3-hour lab across 3 di
   assert.equal(byKey('COA').attended, 1);
   assert.equal(byKey('MAT').attended, 1);
 });
+
+test('AttendanceEngine - holidays block periods and series exams grant 6hr attendance for exam subject', () => {
+  const examDate = '2026-12-14'; // Monday
+  const holidayDate = '2026-12-15'; // Tuesday
+  const events = [
+    {
+      title: 'Series Exam 1',
+      date: examDate,
+      type: 'exam',
+      subject: 'Database Management Systems', // full name as stored by admin.js
+      time: '09:30',
+    },
+  ];
+  const holidays = [holidayDate];
+
+  // Holiday yields zero periods even with regular schedule
+  const holidayPeriods = AE.getPeriodsForDate(holidayDate, data.SCHEDULE, data.SUBJECTS, holidays, [], {}, [], events);
+  assert.equal(holidayPeriods.length, 0);
+
+  // Series exam replaces regular schedule with 1 exam period weighing 6 hrs
+  const examPeriods = AE.getPeriodsForDate(examDate, data.SCHEDULE, data.SUBJECTS, holidays, [], {}, [], events);
+  assert.equal(examPeriods.length, 1);
+  assert.equal(examPeriods[0].subject, undefined);
+  assert.equal(examPeriods[0].effectiveSubject, 'DBMS');
+  assert.equal(examPeriods[0].weight, 6);
+  assert.equal(examPeriods[0].isExam, true);
+
+  const stats = AE.computeSubjectStats({
+    subjects: data.SUBJECTS,
+    schedule: data.SCHEDULE,
+    holidays,
+    events,
+    records: { [`${examDate}|09:30`]: 'P' },
+    thresholdPercent: 75,
+  });
+  const dbms = stats.subjects.find(s => s.key === 'DBMS');
+  assert.equal(dbms.attended, 6);
+  assert.equal(dbms.total, 6);
+});

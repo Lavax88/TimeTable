@@ -12,6 +12,7 @@ let _data = {
   subjects: {},
   schedule: {},
   accent: {},
+  events: [],
   holidays: [],
   substitutions: [],
   remedials: [],
@@ -116,6 +117,7 @@ function renderStatsAndGrid() {
     adminSubs: _data.substitutions,
     localSubs: store.getLocalSubstitutions(),
     remedials: _data.remedials,
+    events: _data.events,
     offsets: store.getAttendanceOffsets(),
     thresholdPercent: threshold,
   });
@@ -218,12 +220,15 @@ function renderDailyLogger() {
     _data.holidays,
     _data.substitutions,
     store.getLocalSubstitutions(),
-    _data.remedials
+    _data.remedials,
+    _data.events
   );
 
   if (dayMeta) {
     if (isHoliday) {
       dayMeta.textContent = `${dayName} · Holiday`;
+    } else if (periods.some(p => p.isExam)) {
+      dayMeta.textContent = `${dayName} · Series Exam Day (6 hrs)`;
     } else if (periods.length === 0) {
       dayMeta.textContent = `${dayName} · No tracked classes scheduled`;
     } else {
@@ -232,11 +237,22 @@ function renderDailyLogger() {
   }
 
   if (markAllBtn) {
-    markAllBtn.disabled = periods.filter(p => !p.isCancelled).length === 0;
+    markAllBtn.disabled = isHoliday || periods.filter(p => !p.isCancelled).length === 0;
+  }
+
+  if (isHoliday) {
+    container.innerHTML = `
+      <m3e-callout class="att-holiday-callout" variant="secondary" role="status">
+        <m3e-icon slot="icon" name="event_busy"></m3e-icon>
+        <span slot="label">Holiday</span>
+        <span>No classes on ${_selectedDate}. Attendance is paused for this day.</span>
+      </m3e-callout>
+    `;
+    return;
   }
 
   if (periods.length === 0) {
-    container.innerHTML = `<p class="att-empty-day">${isHoliday ? 'Holiday — no attendance needed.' : 'No tracked classes on this date.'}</p>`;
+    container.innerHTML = '<p class="att-empty-day">No tracked classes on this date.</p>';
     return;
   }
 
@@ -254,6 +270,7 @@ function renderDailyLogger() {
         : (effSubj ? effSubj.name : p.effectiveSubject));
 
     const badges = [];
+    if (p.isExam) badges.push('<span class="att-mini-badge att-mini-badge--exam">Series Exam · 6h</span>');
     if (p.isRemedial) badges.push('<span class="att-mini-badge att-mini-badge--remedial">Remedial</span>');
     if (p.isSubstituted) {
       const src = p.subSource === 'local' ? 'Personal' : 'Admin';
@@ -523,7 +540,8 @@ function bindEvents() {
         _data.holidays,
         _data.substitutions,
         store.getLocalSubstitutions(),
-        _data.remedials
+        _data.remedials,
+        _data.events
       );
       const bulk = {};
       periods.forEach((p) => {
