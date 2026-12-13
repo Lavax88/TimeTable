@@ -451,13 +451,13 @@ function openOffsetsDialog() {
     row.innerHTML = `
       <span class="att-offset-subj" title="${escapeHtml(details.name)}">${escapeHtml(key)}</span>
       <m3e-form-field variant="outlined" hide-subscript="always">
-        <label slot="label">Attended</label>
-        <input type="number" min="0" class="att-off-att" data-subj="${escapeHtml(key)}" value="${existing.attended}" aria-label="${escapeHtml(key)} attended hours">
+        <label slot="label">Att.</label>
+        <input type="number" min="0" max="999" class="att-off-att num" data-subj="${escapeHtml(key)}" value="${existing.attended}" aria-label="${escapeHtml(key)} attended hours">
       </m3e-form-field>
       <span class="att-offset-slash">/</span>
       <m3e-form-field variant="outlined" hide-subscript="always">
         <label slot="label">Total</label>
-        <input type="number" min="0" class="att-off-tot" data-subj="${escapeHtml(key)}" value="${existing.total}" aria-label="${escapeHtml(key)} total hours">
+        <input type="number" min="0" max="999" class="att-off-tot num" data-subj="${escapeHtml(key)}" value="${existing.total}" aria-label="${escapeHtml(key)} total hours">
       </m3e-form-field>
     `;
     form.appendChild(row);
