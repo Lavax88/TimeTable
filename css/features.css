@@ -702,16 +702,16 @@ m3e-dialog.att-dialog {
 .att-offsets-form {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  max-height: 55vh;
+  gap: 6px;
+  max-height: 62vh;
   overflow-y: auto;
   overflow-x: hidden;
-  padding-top: 4px;
+  padding-top: 2px;
 }
 
 .att-offset-row {
   display: grid;
-  grid-template-columns: minmax(68px, 1fr) 86px auto 86px;
+  grid-template-columns: 76px minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
   gap: 8px;
   max-width: 100%;
@@ -720,14 +720,15 @@ m3e-dialog.att-dialog {
 .att-offset-row m3e-form-field {
   min-width: 0;
   width: 100%;
-  max-width: 86px;
   --m3e-form-field-container-min-width: 0px;
+  --m3e-form-field-container-height: 40px;
 }
 
 .att-offset-row input {
   width: 100%;
   min-width: 0;
   text-align: center;
+  padding-block: 6px;
 }
 
 .att-offset-subj {
@@ -774,11 +775,7 @@ m3e-dialog.att-dialog {
   }
 
   .att-offset-row {
-    grid-template-columns: minmax(58px, 1fr) 74px auto 74px;
+    grid-template-columns: 70px minmax(0, 1fr) auto minmax(0, 1fr);
     gap: 6px;
-  }
-
-  .att-offset-row m3e-form-field {
-    max-width: 74px;
   }
 }
