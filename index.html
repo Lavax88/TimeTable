@@ -169,55 +169,71 @@
             </div>
           </m3e-card>
 
-          <!-- Overall summary card -->
-          <m3e-card id="attSummaryCard" class="att-summary-card" variant="elevated">
-            <div class="att-summary-inner">
-              <div class="att-summary-gauge">
-                <m3e-circular-progress-indicator id="attOverallRing" variant="wavy" value="0" max="100"></m3e-circular-progress-indicator>
-                <span class="att-summary-gauge-val num" id="attOverallPct">—</span>
-              </div>
-              <div class="att-summary-details">
-                <div class="att-summary-label">Overall Attendance</div>
-                <div class="att-summary-meta num" id="attOverallMeta">0 / 0 hrs logged</div>
-                <div class="att-summary-badges">
-                  <span class="att-pill att-pill--safe" id="attEligibleCount">0 eligible</span>
-                  <span class="att-pill att-pill--risk" id="attShortageCount" style="display:none;">0 at risk</span>
-                </div>
-              </div>
-            </div>
-          </m3e-card>
+          <!-- Sub-navigation tabs: Track vs Progress -->
+          <m3e-tabs id="attSubTabs" class="att-sub-tabs" variant="primary" stretch>
+            <m3e-tab for="attPanelTrack" selected>
+              <span slot="icon" class="material-symbols-outlined" aria-hidden="true">edit_calendar</span>
+              Track
+            </m3e-tab>
+            <m3e-tab for="attPanelProgress">
+              <span slot="icon" class="material-symbols-outlined" aria-hidden="true">insights</span>
+              Progress
+            </m3e-tab>
 
-          <!-- Per-subject cards -->
-          <div id="attSubjectsGrid" class="att-subjects-grid"></div>
+            <m3e-tab-panel slot="panel" id="attPanelTrack" class="att-tab-panel">
+              <!-- Daily attendance logger -->
+              <m3e-card class="att-logger-card" variant="filled">
+                <div class="att-logger-inner">
+                  <div class="att-logger-head">
+                    <div class="att-date-nav">
+                      <m3e-icon-button id="attPrevDayBtn" aria-label="Previous day">
+                        <span class="material-symbols-outlined" aria-hidden="true">chevron_left</span>
+                      </m3e-icon-button>
+                      <m3e-form-field variant="outlined" class="att-date-field" hide-subscript="always">
+                        <label slot="label" for="attDateInput">Date</label>
+                        <input type="date" id="attDateInput" aria-label="Attendance date">
+                      </m3e-form-field>
+                      <m3e-icon-button id="attNextDayBtn" aria-label="Next day">
+                        <span class="material-symbols-outlined" aria-hidden="true">chevron_right</span>
+                      </m3e-icon-button>
+                    </div>
+                    <div class="att-logger-actions">
+                      <m3e-button id="attTodayBtn" variant="text">Today</m3e-button>
+                      <m3e-button id="attMarkAllPresentBtn" variant="filled">
+                        <span slot="icon" class="material-symbols-outlined" aria-hidden="true">done_all</span>
+                        Mark all present
+                      </m3e-button>
+                    </div>
+                  </div>
+                  <div id="attDayMeta" class="att-day-meta"></div>
+                  <m3e-list id="attDayPeriods" variant="segmented" class="att-day-segmented-list"></m3e-list>
+                </div>
+              </m3e-card>
+            </m3e-tab-panel>
 
-          <!-- Daily attendance logger -->
-          <m3e-card class="att-logger-card" variant="filled">
-            <div class="att-logger-inner">
-              <div class="att-logger-head">
-                <div class="att-date-nav">
-                  <m3e-icon-button id="attPrevDayBtn" aria-label="Previous day">
-                    <span class="material-symbols-outlined" aria-hidden="true">chevron_left</span>
-                  </m3e-icon-button>
-                  <m3e-form-field variant="outlined" class="att-date-field" hide-subscript="always">
-                    <label slot="label" for="attDateInput">Date</label>
-                    <input type="date" id="attDateInput" aria-label="Attendance date">
-                  </m3e-form-field>
-                  <m3e-icon-button id="attNextDayBtn" aria-label="Next day">
-                    <span class="material-symbols-outlined" aria-hidden="true">chevron_right</span>
-                  </m3e-icon-button>
+            <m3e-tab-panel slot="panel" id="attPanelProgress" class="att-tab-panel">
+              <!-- Overall summary card -->
+              <m3e-card id="attSummaryCard" class="att-summary-card" variant="elevated">
+                <div class="att-summary-inner">
+                  <div class="att-summary-gauge">
+                    <m3e-circular-progress-indicator id="attOverallRing" variant="wavy" value="0" max="100"></m3e-circular-progress-indicator>
+                    <span class="att-summary-gauge-val num" id="attOverallPct">—</span>
+                  </div>
+                  <div class="att-summary-details">
+                    <div class="att-summary-label">Overall Attendance</div>
+                    <div class="att-summary-meta num" id="attOverallMeta">0 / 0 hrs logged</div>
+                    <div class="att-summary-badges">
+                      <span class="att-pill att-pill--safe" id="attEligibleCount">0 eligible</span>
+                      <span class="att-pill att-pill--risk" id="attShortageCount" style="display:none;">0 at risk</span>
+                    </div>
+                  </div>
                 </div>
-                <div class="att-logger-actions">
-                  <m3e-button id="attTodayBtn" variant="text">Today</m3e-button>
-                  <m3e-button id="attMarkAllPresentBtn" variant="filled">
-                    <span slot="icon" class="material-symbols-outlined" aria-hidden="true">done_all</span>
-                    Mark all present
-                  </m3e-button>
-                </div>
-              </div>
-              <div id="attDayMeta" class="att-day-meta"></div>
-              <m3e-list id="attDayPeriods" variant="segmented" class="att-day-segmented-list"></m3e-list>
-            </div>
-          </m3e-card>
+              </m3e-card>
+
+              <!-- Per-subject cards -->
+              <div id="attSubjectsGrid" class="att-subjects-grid"></div>
+            </m3e-tab-panel>
+          </m3e-tabs>
         </section>
 
         <!-- VIEW 3: TASKS -->

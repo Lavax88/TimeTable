@@ -185,6 +185,16 @@ m3e-dialog.color-dialog {
   gap: 2px;
 }
 
+.att-sub-tabs {
+  display: block;
+  margin-bottom: var(--space-md);
+}
+
+.att-tab-panel {
+  display: block;
+  padding-top: var(--space-md);
+}
+
 /* First-visit onboarding card */
 .att-onboarding-card {
   margin-bottom: var(--space-md);
