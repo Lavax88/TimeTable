@@ -273,18 +273,21 @@ function renderDailyLogger() {
       { code: 'A', title: 'Absent' },
       { code: 'DL', title: 'Duty Leave' },
       { code: 'C', title: 'Cancelled' },
-    ].map(({ code, title }) => `
+    ].map(({ code, title }) => {
+      const active = currentMark === code;
+      return `
       <m3e-button
-        variant="tonal"
+        variant="${active ? 'filled' : 'outlined'}"
         toggle
         size="extra-small"
-        class="att-status-m3 att-status-m3--${code.toLowerCase()}${currentMark === code ? ' is-active' : ''}"
-        ${currentMark === code ? 'selected' : ''}
+        class="att-status-m3 att-status-m3--${code.toLowerCase()}${active ? ' is-active' : ''}"
+        ${active ? 'selected' : ''}
         data-status="${code}"
         title="${title}"
         aria-label="${title}"
       >${code}</m3e-button>
-    `).join('');
+    `;
+    }).join('');
 
     item.innerHTML = `
       <div slot="leading" class="seg-leading">
@@ -298,7 +301,7 @@ function renderDailyLogger() {
       <div slot="supporting-text" class="att-period-supporting">
         <div class="att-period-badges">${badges.join(' ')}${p.note ? `<span class="att-period-note">${escapeHtml(p.note)}</span>` : ''}</div>
         <div class="att-period-controls">
-          <m3e-button-group variant="connected" size="extra-small" class="att-status-group" aria-label="Mark attendance for ${escapeHtml(effName)}">
+          <m3e-button-group variant="standard" size="extra-small" class="att-status-group" aria-label="Mark attendance for ${escapeHtml(effName)}">
             ${statusButtons}
           </m3e-button-group>
           <m3e-icon-button class="att-swap-btn" title="Substitute lecture" aria-label="Substitute lecture">

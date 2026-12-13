@@ -613,39 +613,39 @@ m3e-dialog.color-dialog {
 }
 
 .att-status-group {
-  --m3e-connected-button-group-spacing: 2px;
+  --m3e-standard-button-group-extra-small-spacing: 6px;
 }
 
 .att-status-m3 {
-  min-width: 40px;
+  min-width: 42px;
 }
 
 .att-status-m3--p.is-active {
-  --m3e-tonal-button-container-color: #16a34a;
-  --m3e-tonal-button-label-text-color: #ffffff;
-  --m3e-tonal-button-selected-container-color: #16a34a;
-  --m3e-tonal-button-selected-label-text-color: #ffffff;
+  --m3e-filled-button-container-color: #16a34a;
+  --m3e-filled-button-label-text-color: #ffffff;
+  --m3e-filled-button-selected-container-color: #16a34a;
+  --m3e-filled-button-selected-label-text-color: #ffffff;
 }
 
 .att-status-m3--a.is-active {
-  --m3e-tonal-button-container-color: #e11d48;
-  --m3e-tonal-button-label-text-color: #ffffff;
-  --m3e-tonal-button-selected-container-color: #e11d48;
-  --m3e-tonal-button-selected-label-text-color: #ffffff;
+  --m3e-filled-button-container-color: #e11d48;
+  --m3e-filled-button-label-text-color: #ffffff;
+  --m3e-filled-button-selected-container-color: #e11d48;
+  --m3e-filled-button-selected-label-text-color: #ffffff;
 }
 
 .att-status-m3--dl.is-active {
-  --m3e-tonal-button-container-color: #0284c7;
-  --m3e-tonal-button-label-text-color: #ffffff;
-  --m3e-tonal-button-selected-container-color: #0284c7;
-  --m3e-tonal-button-selected-label-text-color: #ffffff;
+  --m3e-filled-button-container-color: #0284c7;
+  --m3e-filled-button-label-text-color: #ffffff;
+  --m3e-filled-button-selected-container-color: #0284c7;
+  --m3e-filled-button-selected-label-text-color: #ffffff;
 }
 
 .att-status-m3--c.is-active {
-  --m3e-tonal-button-container-color: #64748b;
-  --m3e-tonal-button-label-text-color: #ffffff;
-  --m3e-tonal-button-selected-container-color: #64748b;
-  --m3e-tonal-button-selected-label-text-color: #ffffff;
+  --m3e-filled-button-container-color: #64748b;
+  --m3e-filled-button-label-text-color: #ffffff;
+  --m3e-filled-button-selected-container-color: #64748b;
+  --m3e-filled-button-selected-label-text-color: #ffffff;
 }
 
 .att-empty-day {
