@@ -248,3 +248,189 @@ test('SwipeNavigator - dynamically discovers newly added tabs from DOM in order'
 
   controller.destroy();
 });
+
+test('SwipeNavigator - createTouchSwipeDetector cancel() resets gesture state cleanly', () => {
+  const targetEl = createMockElement();
+  const moves = [];
+  const ends = [];
+  const swipes = [];
+  const detector = SwipeNavigator.createTouchSwipeDetector({
+    targetEl,
+    getContext: () => ({ tag: 'active' }),
+    onMove: (dx, ctx) => moves.push({ dx, ctx }),
+    onEnd: (res, ctx) => ends.push({ res, ctx }),
+    onSwipe: (dir, ctx) => swipes.push({ dir, ctx }),
+  });
+
+  detector.mount();
+  const start = targetEl._listeners['touchstart'][0];
+  const move = targetEl._listeners['touchmove'][0];
+  const end = targetEl._listeners['touchend'][0];
+
+  start({ touches: [{ clientX: 300, clientY: 200 }] });
+  move({ touches: [{ clientX: 250, clientY: 200 }] });
+  assert.equal(moves.length, 1);
+
+  detector.cancel();
+
+  // Subsequent move & end of the cancelled gesture must be ignored
+  move({ touches: [{ clientX: 150, clientY: 200 }] });
+  end({ changedTouches: [{ clientX: 80, clientY: 200 }] });
+  assert.equal(moves.length, 1);
+  assert.equal(ends.length, 0);
+  assert.equal(swipes.length, 0);
+
+  // Next gesture works normally
+  start({ touches: [{ clientX: 300, clientY: 200 }] });
+  move({ touches: [{ clientX: 220, clientY: 200 }] });
+  end({ changedTouches: [{ clientX: 120, clientY: 200 }] });
+  assert.equal(moves.length, 2);
+  assert.equal(ends.length, 1);
+  assert.equal(swipes.length, 1);
+
+  detector.destroy();
+});
+
+test('SwipeNavigator - external m3shell:viewchange mid-drag clears styles and cancels rest of touch gesture', async () => {
+  const docListeners = {};
+  const prevDocument = global.document;
+  global.document = {
+    addEventListener(event, fn) {
+      docListeners[event] = docListeners[event] || [];
+      docListeners[event].push(fn);
+    },
+    removeEventListener(event, fn) {
+      if (!docListeners[event]) return;
+      docListeners[event] = docListeners[event].filter(l => l !== fn);
+    },
+    dispatchEvent(event) {
+      const list = docListeners[event.type] || [];
+      list.forEach(fn => fn(event));
+    },
+  };
+
+  try {
+    const mainContentEl = createMockElement();
+    let activeView = 'schedule';
+    const makeView = (name) => ({
+      id: `view-${name}`,
+      style: {},
+      offsetWidth: 375,
+      offsetTop: 0,
+      offsetLeft: 0,
+      classList: {
+        contains: (c) => c === 'm3-view--active' && activeView === name,
+      },
+    });
+    const viewsMap = {
+      schedule: makeView('schedule'),
+      attendance: makeView('attendance'),
+      tasks: makeView('tasks'),
+      subjects: makeView('subjects'),
+    };
+    mainContentEl.querySelectorAll = (sel) => (
+      sel === '.m3-view[id^="view-"]' ? Object.values(viewsMap) : []
+    );
+
+    const setViewCalls = [];
+    const controller = SwipeNavigator.attachUnifiedSwipe({
+      mainContentEl,
+      getViewElement: (name) => viewsMap[name] || null,
+      setView: (name) => {
+        activeView = name;
+        setViewCalls.push(name);
+      },
+      swipeMs: 20,
+    });
+
+    const start = mainContentEl._listeners['touchstart'][0];
+    const move = mainContentEl._listeners['touchmove'][0];
+    const end = mainContentEl._listeners['touchend'][0];
+
+    // Begin dragging from schedule toward attendance
+    start({ touches: [{ clientX: 300, clientY: 100 }], target: {} });
+    move({ touches: [{ clientX: 220, clientY: 100 }] });
+    assert.equal(viewsMap.schedule.style.transform, 'translateX(-80px)');
+    assert.equal(viewsMap.attendance.style.display, 'block');
+
+    // External viewchange arrives mid-drag
+    activeView = 'tasks';
+    global.document.dispatchEvent({ type: 'm3shell:viewchange' });
+
+    for (const name of ['schedule', 'attendance', 'tasks', 'subjects']) {
+      assert.equal(viewsMap[name].style.transform, '', `${name} transform should be cleared`);
+      assert.equal(viewsMap[name].style.display, '', `${name} display should be cleared`);
+      assert.equal(viewsMap[name].style.position, '', `${name} position should be cleared`);
+    }
+    assert.equal(mainContentEl.style.overflowX, '');
+    assert.equal(mainContentEl.style.position, '');
+
+    // Subsequent touchmove and touchend from the same gesture must NOT re-apply drag styles or call setView
+    move({ touches: [{ clientX: 120, clientY: 100 }] });
+    for (const name of ['schedule', 'attendance', 'tasks', 'subjects']) {
+      assert.equal(viewsMap[name].style.transform, '', `${name} transform should stay cleared on subsequent touchmove`);
+      assert.equal(viewsMap[name].style.display, '', `${name} display should stay cleared on subsequent touchmove`);
+    }
+    end({ changedTouches: [{ clientX: 60, clientY: 100 }] });
+
+    await new Promise((r) => setTimeout(r, 50));
+    assert.deepEqual(setViewCalls, []);
+    assert.equal(activeView, 'tasks');
+
+    controller.destroy();
+    assert.equal((docListeners['m3shell:viewchange'] || []).length, 0);
+  } finally {
+    if (prevDocument === undefined) {
+      delete global.document;
+    } else {
+      global.document = prevDocument;
+    }
+  }
+});
+
+test('SwipeNavigator - resolveViews skips hidden .m3-view elements', async () => {
+  const mainContentEl = createMockElement();
+  let activeView = 'schedule';
+  const makeView = (name, { hiddenProp = false, hiddenAttr = false } = {}) => ({
+    id: `view-${name}`,
+    hidden: hiddenProp,
+    hasAttribute: (attr) => attr === 'hidden' && hiddenAttr,
+    style: {},
+    offsetWidth: 375,
+    offsetTop: 0,
+    offsetLeft: 0,
+    classList: {
+      contains: (c) => c === 'm3-view--active' && activeView === name,
+    },
+  });
+  const viewsMap = {
+    schedule: makeView('schedule'),
+    secretProp: makeView('secretProp', { hiddenProp: true }),
+    secretAttr: makeView('secretAttr', { hiddenAttr: true }),
+    tasks: makeView('tasks'),
+  };
+  mainContentEl.querySelectorAll = (sel) => (
+    sel === '.m3-view[id^="view-"]' ? Object.values(viewsMap) : []
+  );
+
+  const controller = SwipeNavigator.attachUnifiedSwipe({
+    mainContentEl,
+    getViewElement: (name) => viewsMap[name] || null,
+    setView: (name) => { activeView = name; },
+    swipeMs: 20,
+  });
+
+  const start = mainContentEl._listeners['touchstart'][0];
+  const move = mainContentEl._listeners['touchmove'][0];
+  const end = mainContentEl._listeners['touchend'][0];
+
+  // Swiping left from schedule should skip secretProp & secretAttr and land on tasks
+  start({ touches: [{ clientX: 300, clientY: 100 }], target: {} });
+  move({ touches: [{ clientX: 200, clientY: 100 }] });
+  end({ changedTouches: [{ clientX: 80, clientY: 100 }] });
+
+  await new Promise((r) => setTimeout(r, 50));
+  assert.equal(activeView, 'tasks');
+
+  controller.destroy();
+});

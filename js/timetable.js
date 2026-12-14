@@ -611,6 +611,27 @@ async function initTimetableApp() {
 
     window.addEventListener('resize', () => updateContainerHeight(false));
 
+    if (typeof ResizeObserver === 'function') {
+      let resizeRaf = 0;
+      const panelResizeObserver = new ResizeObserver((entries) => {
+        if (animTimer) return;
+        const idx = WEEK_DAYS.indexOf(currentDay);
+        if (idx === -1) return;
+        const activePanel = panelsTrack.children[idx];
+        if (!activePanel) return;
+        if (entries.some((entry) => entry.target === activePanel)) {
+          if (resizeRaf) cancelAnimationFrame(resizeRaf);
+          resizeRaf = requestAnimationFrame(() => {
+            resizeRaf = 0;
+            if (!animTimer) updateContainerHeight(false);
+          });
+        }
+      });
+      panelsTrack.querySelectorAll('.day-panel').forEach((panel) => {
+        panelResizeObserver.observe(panel);
+      });
+    }
+
     const mainContentEl = document.getElementById('mainContent');
     if (mainContentEl && SwipeNavigator && typeof SwipeNavigator.attachUnifiedSwipe === 'function') {
       SwipeNavigator.attachUnifiedSwipe({

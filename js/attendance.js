@@ -294,7 +294,7 @@ function renderDailyLogger() {
       { code: 'DL', title: 'Duty Leave' },
       { code: 'C', title: 'Cancelled' },
     ].map(({ code, title }) => {
-      const active = currentMark === code;
+      const active = !p.isCancelled && currentMark === code;
       return `
       <m3e-button
         variant="${active ? 'filled' : 'outlined'}"
@@ -303,7 +303,7 @@ function renderDailyLogger() {
         aria-pressed="${active ? 'true' : 'false'}"
         data-status="${code}"
         title="${title}"
-        aria-label="${title}"
+        aria-label="${title}"${p.isCancelled ? ' disabled aria-disabled="true"' : ''}
       >${code}</m3e-button>
     `;
     }).join('');
@@ -332,6 +332,7 @@ function renderDailyLogger() {
 
     item.querySelectorAll('.att-status-m3').forEach((btn) => {
       btn.addEventListener('click', (e) => {
+        if (p.isCancelled) return;
         e.stopPropagation();
         const chosen = btn.dataset.status;
         const latestRecords = store.getAttendanceRecords();
@@ -343,6 +344,7 @@ function renderDailyLogger() {
           // Migrate legacy single-slot mark to sibling hours before overriding this individual hour
           const bulk = { [p.baseSlotKey]: null };
           for (let i = 0; i < p.hourCount; i++) {
+            if (Array.isArray(p.hourSubjects) && p.hourSubjects[i] === AE.CANCELLED_KEY) continue;
             const sibKey = AE.makeSlotKey(p.date, p.start, i);
             if (sibKey !== p.slotKey && !latestRecords[sibKey]) {
               bulk[sibKey] = baseMark;

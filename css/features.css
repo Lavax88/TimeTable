@@ -704,9 +704,10 @@ m3e-dialog.att-dialog {
   }
 
   .att-status-m3 {
-    min-width: 34px;
-    --m3e-button-extra-small-leading-space: 8px;
-    --m3e-button-extra-small-trailing-space: 8px;
+    min-width: 44px;
+    --m3e-button-extra-small-leading-space: 6px;
+    --m3e-button-extra-small-trailing-space: 6px;
+    white-space: nowrap;
   }
 
   .att-period-controls {

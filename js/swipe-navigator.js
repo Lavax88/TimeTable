@@ -129,7 +129,11 @@
       targetEl.removeEventListener('touchcancel', onTouchCancel);
     }
 
-    return { mount, destroy };
+    function cancel() {
+      reset();
+    }
+
+    return { mount, destroy, cancel };
   }
 
   /**
@@ -165,6 +169,7 @@
       if (rootEl) {
         const discovered = [];
         rootEl.querySelectorAll('.m3-view[id^="view-"]').forEach((el) => {
+          if (el.hidden || (el.hasAttribute && el.hasAttribute('hidden'))) return;
           const name = el.id.slice('view-'.length);
           if (name && !discovered.includes(name)) discovered.push(name);
         });
@@ -301,6 +306,7 @@
 
     function onExternalViewChange() {
       if (isApplyingSetView) return;
+      detector.cancel();
       finalizePendingViewTransition({ applySetView: false });
       if (dragState) {
         clearViewPreviewStyles(dragState.curViewEl, dragState.nextViewEl);
