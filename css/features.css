@@ -687,8 +687,8 @@ m3e-dialog.att-dialog {
   .att-logger-actions {
     width: 100%;
     flex-wrap: nowrap;
-    justify-content: space-between;
-    gap: 4px;
+    justify-content: flex-start;
+    gap: 8px;
   }
 
   .att-logger-actions m3e-button {
