@@ -532,10 +532,20 @@ function syncDevBrandIcons() {
   });
 }
 
+function disableNestedTabSwipes() {
+  document.querySelectorAll('.m3-view m3e-tabs').forEach((tabsEl) => {
+    tabsEl.setAttribute('disable-swipe', '');
+    if ('disableSwipe' in tabsEl) {
+      tabsEl.disableSwipe = true;
+    }
+  });
+}
+
 function initShell() {
   applyInitialDevViewport();
   syncDevBrandIcons();
   syncTheme();
+  disableNestedTabSwipes();
   bindThemeToggle();
   bindNavigation();
   bindAdminEntry();
