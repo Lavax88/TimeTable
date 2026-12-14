@@ -264,23 +264,22 @@ function renderDailyLogger() {
   container.innerHTML = '';
 
   periods.forEach((p) => {
-    const currentMark = records[p.slotKey] || '';
-    const hasHourSubs = Array.isArray(p.hourSubjects) && p.hourSubjects.length > 0;
+    const isSplitHour = Boolean(p.baseSlotKey && p.hourCount > 1);
+    const currentMark = records[p.slotKey] || (isSplitHour ? records[p.baseSlotKey] : '') || '';
     const effSubj = _data.subjects[p.effectiveSubject];
     const effName = p.isCancelled
       ? 'Cancelled (No Class)'
-      : (hasHourSubs
-        ? p.hourSubjects.map(k => (k === AE.CANCELLED_KEY ? 'Free' : k)).join(' / ')
-        : (effSubj ? effSubj.name : p.effectiveSubject));
+      : (effSubj ? effSubj.name : p.effectiveSubject);
 
     const badges = [];
     if (p.isExam) badges.push('<span class="att-mini-badge att-mini-badge--exam">Series Exam · 6h</span>');
     if (p.isRemedial) badges.push('<span class="att-mini-badge att-mini-badge--remedial">Remedial</span>');
+    if (isSplitHour) {
+      badges.push(`<span class="att-mini-badge att-mini-badge--hour">Hour ${p.hourIndex + 1}/${p.hourCount}</span>`);
+    }
     if (p.isSubstituted) {
       const src = p.subSource === 'local' ? 'Personal' : 'Admin';
-      const subTarget = hasHourSubs
-        ? p.hourSubjects.map(k => (k === AE.CANCELLED_KEY ? 'Free' : k)).join('/')
-        : p.effectiveSubject;
+      const subTarget = p.effectiveSubject === AE.CANCELLED_KEY ? 'Free' : p.effectiveSubject;
       badges.push(`<span class="att-mini-badge att-mini-badge--sub">Sub (${src}): ${escapeHtml(p.originalSubject)} → ${escapeHtml(subTarget)}</span>`);
     }
 
@@ -295,7 +294,7 @@ function renderDailyLogger() {
       { code: 'DL', title: 'Duty Leave' },
       { code: 'C', title: 'Cancelled' },
     ].map(({ code, title }) => {
-      const active = currentMark === code;
+      const active = !p.isCancelled && currentMark === code;
       return `
       <m3e-button
         variant="${active ? 'filled' : 'outlined'}"
@@ -304,7 +303,7 @@ function renderDailyLogger() {
         aria-pressed="${active ? 'true' : 'false'}"
         data-status="${code}"
         title="${title}"
-        aria-label="${title}"
+        aria-label="${title}"${p.isCancelled ? ' disabled aria-disabled="true"' : ''}
       >${code}</m3e-button>
     `;
     }).join('');
@@ -333,12 +332,27 @@ function renderDailyLogger() {
 
     item.querySelectorAll('.att-status-m3').forEach((btn) => {
       btn.addEventListener('click', (e) => {
+        if (p.isCancelled) return;
         e.stopPropagation();
         const chosen = btn.dataset.status;
-        const latestMark = store.getAttendanceRecords()[p.slotKey] || '';
+        const latestRecords = store.getAttendanceRecords();
+        const baseMark = isSplitHour ? (latestRecords[p.baseSlotKey] || '') : '';
+        const latestMark = latestRecords[p.slotKey] || baseMark || '';
         const nextMark = latestMark === chosen ? '' : chosen;
 
-        if (nextMark) {
+        if (isSplitHour && baseMark) {
+          // Migrate legacy single-slot mark to sibling hours before overriding this individual hour
+          const bulk = { [p.baseSlotKey]: null };
+          for (let i = 0; i < p.hourCount; i++) {
+            if (Array.isArray(p.hourSubjects) && p.hourSubjects[i] === AE.CANCELLED_KEY) continue;
+            const sibKey = AE.makeSlotKey(p.date, p.start, i);
+            if (sibKey !== p.slotKey && !latestRecords[sibKey]) {
+              bulk[sibKey] = baseMark;
+            }
+          }
+          bulk[p.slotKey] = nextMark || null;
+          store.setAttendanceRecordsBulk(bulk);
+        } else if (nextMark) {
           store.setAttendanceRecord(p.slotKey, nextMark);
         } else {
           store.clearAttendanceRecord(p.slotKey);
@@ -397,7 +411,9 @@ function openSubDialog(period) {
   const sel = document.getElementById('attSubSubjectSelect');
   const noteInput = document.getElementById('attSubNoteInput');
 
-  const isMultiHour = period.weight > 1;
+  const totalHours = period.hourCount || period.weight;
+  const subSlotKey = period.baseSlotKey || period.slotKey;
+  const isMultiHour = totalHours > 1;
   if (info) {
     info.textContent = isMultiHour
       ? `${period.date} · ${SE.fmt(period.start)}–${SE.fmt(period.end)} (${period.originalSubject}). Set a subject for each hour if substituted separately.`
@@ -409,7 +425,7 @@ function openSubDialog(period) {
       singleWrap.style.display = 'none';
       hoursWrap.style.display = 'flex';
       hoursWrap.innerHTML = '';
-      for (let i = 0; i < period.weight; i++) {
+      for (let i = 0; i < totalHours; i++) {
         const currentHourSubj = Array.isArray(period.hourSubjects) && period.hourSubjects[i]
           ? period.hourSubjects[i]
           : period.effectiveSubject;
@@ -435,7 +451,7 @@ function openSubDialog(period) {
   }
 
   if (noteInput) {
-    const existingLocal = store.getLocalSubstitutions()[period.slotKey];
+    const existingLocal = store.getLocalSubstitutions()[subSlotKey];
     noteInput.value = (existingLocal && existingLocal.note) || '';
   }
   openDialog('attSubDialog');
@@ -611,18 +627,20 @@ function bindEvents() {
       const noteInput = document.getElementById('attSubNoteInput');
       const note = noteInput ? noteInput.value.trim() : '';
       if (_activeSubPeriod) {
-        if (_activeSubPeriod.weight > 1) {
+        const subSlotKey = _activeSubPeriod.baseSlotKey || _activeSubPeriod.slotKey;
+        const totalHours = _activeSubPeriod.hourCount || _activeSubPeriod.weight;
+        if (totalHours > 1) {
           const hourSubjects = [];
           document.querySelectorAll('#attSubHoursWrap .att-sub-hour-select').forEach((hSel) => {
             hourSubjects.push(hSel.value || _activeSubPeriod.originalSubject);
           });
-          store.setLocalSubstitution(_activeSubPeriod.slotKey, {
+          store.setLocalSubstitution(subSlotKey, {
             hourSubjects,
             actualSubject: hourSubjects[0],
             note,
           });
         } else if (sel && sel.value) {
-          store.setLocalSubstitution(_activeSubPeriod.slotKey, {
+          store.setLocalSubstitution(subSlotKey, {
             actualSubject: sel.value,
             note,
           });
@@ -635,7 +653,7 @@ function bindEvents() {
   if (subClear) {
     subClear.addEventListener('click', () => {
       if (_activeSubPeriod) {
-        store.clearLocalSubstitution(_activeSubPeriod.slotKey);
+        store.clearLocalSubstitution(_activeSubPeriod.baseSlotKey || _activeSubPeriod.slotKey);
       }
       closeDialog('attSubDialog');
       renderAll();

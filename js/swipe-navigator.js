@@ -129,18 +129,21 @@
       targetEl.removeEventListener('touchcancel', onTouchCancel);
     }
 
-    return { mount, destroy };
+    function cancel() {
+      reset();
+    }
+
+    return { mount, destroy, cancel };
   }
 
+  /**
+   * Attaches horizontal swipe navigation between top-level `.m3-view` tabs.
+   * View order is resolved dynamically from `getViews`, explicit `views`, or DOM `.m3-view[id^="view-"]` elements.
+   */
   function attachUnifiedSwipe({
     mainContentEl,
-    panelsEl,
-    panelsTrack,
-    days,
-    views = ['schedule', 'tasks', 'subjects'],
-    getCurrentDay,
-    selectDay,
-    isExamMode = () => false,
+    views,
+    getViews,
     getViewElement = (name) => document.getElementById(`view-${name}`),
     setView,
     pageGap = 16,
@@ -151,6 +154,29 @@
     let viewAnimTimer = null;
     let pendingViewTransition = null;
     let isApplyingSetView = false;
+
+    function resolveViews() {
+      if (typeof getViews === 'function') {
+        const list = getViews();
+        if (Array.isArray(list) && list.length > 0) return list;
+      }
+      if (Array.isArray(views) && views.length > 0) {
+        return views;
+      }
+      const rootEl = (mainContentEl && typeof mainContentEl.querySelectorAll === 'function')
+        ? mainContentEl
+        : (typeof document !== 'undefined' && typeof document.querySelectorAll === 'function' ? document : null);
+      if (rootEl) {
+        const discovered = [];
+        rootEl.querySelectorAll('.m3-view[id^="view-"]').forEach((el) => {
+          if (el.hidden || (el.hasAttribute && el.hasAttribute('hidden'))) return;
+          const name = el.id.slice('view-'.length);
+          if (name && !discovered.includes(name)) discovered.push(name);
+        });
+        if (discovered.length > 0) return discovered;
+      }
+      return ['schedule', 'attendance', 'tasks', 'subjects'];
+    }
 
     function clearViewPreviewStyles(curEl, nextEl) {
       [curEl, nextEl].forEach((el) => {
@@ -170,7 +196,7 @@
     }
 
     function clearAllViewPreviewStyles() {
-      views.forEach((name) => clearViewPreviewStyles(getViewElement(name), null));
+      resolveViews().forEach((name) => clearViewPreviewStyles(getViewElement(name), null));
     }
 
     function finalizePendingViewTransition({ applySetView = true } = {}) {
@@ -188,156 +214,101 @@
       if (applySetView && pending.commit && typeof setView === 'function') {
         isApplyingSetView = true;
         try {
-          setView(views[pending.targetViewIdx]);
+          setView(pending.targetViewName);
         } finally {
           isApplyingSetView = false;
         }
       }
     }
 
-    function getActiveViewName() {
-      return views.find((name) => {
+    function getActiveViewName(currentViews) {
+      return currentViews.find((name) => {
         const el = getViewElement(name);
         return el && el.classList.contains('m3-view--active');
-      }) || views[0];
-    }
-
-    function resetDayDrag() {
-      panelsTrack.classList.remove('swiping');
-      panelsTrack.style.transition = '';
-      panelsEl.style.transition = '';
-      selectDay(getCurrentDay(), false);
+      }) || currentViews[0];
     }
 
     const detector = createTouchSwipeDetector({
       targetEl: mainContentEl,
       shouldIgnore: (e) => Boolean(e.target && e.target.closest && e.target.closest('#devPanel, m3e-dialog, input, select, .tabs')),
-      getContext: (e) => ({ inPanels: Boolean(e.target && e.target.closest && e.target.closest('#panels')) }),
-      onMove: (dx, ctx) => {
+      onMove: (dx) => {
         if (!dragState && pendingViewTransition) {
           finalizePendingViewTransition({ applySetView: true });
         }
-        const activeView = getActiveViewName();
-        const canSwipeDays = activeView === views[0]
-          && ctx && ctx.inPanels
-          && !isExamMode()
-          && panelsEl.style.display !== 'none';
-        const curDayIdx = days.indexOf(getCurrentDay());
-        const isSatLeftHandoff = canSwipeDays && curDayIdx === days.length - 1 && dx < 0;
-        const mode = (canSwipeDays && !isSatLeftHandoff) ? 'day' : 'view';
+        const currentViews = resolveViews();
+        const activeView = getActiveViewName(currentViews);
+        const viewIdx = currentViews.indexOf(activeView);
+        const targetViewIdx = dx < 0 ? viewIdx + 1 : viewIdx - 1;
+        const hasTarget = targetViewIdx >= 0 && targetViewIdx < currentViews.length;
+        const targetViewName = hasTarget ? currentViews[targetViewIdx] : null;
+        const curViewEl = getViewElement(activeView);
+        const nextViewEl = hasTarget ? getViewElement(targetViewName) : null;
+        if (!curViewEl) return;
 
-        if (dragState && dragState.mode !== mode) {
-          if (dragState.mode === 'day') resetDayDrag();
-          else clearViewPreviewStyles(dragState.curViewEl, dragState.nextViewEl);
-          dragState = null;
+        if (dragState && dragState.nextViewEl && dragState.nextViewEl !== nextViewEl) {
+          clearViewPreviewStyles(null, dragState.nextViewEl);
         }
 
-        if (mode === 'day') {
-          const panelWidth = panelsEl.offsetWidth || (typeof window !== 'undefined' ? window.innerWidth : 375);
-          const panelStep = panelWidth + pageGap;
-          const isAtStart = curDayIdx === 0 && dx > 0;
-          const appliedDx = isAtStart ? dx * 0.28 : dx;
-          const targetIdx = dx < 0 ? Math.min(days.length - 1, curDayIdx + 1) : Math.max(0, curDayIdx - 1);
-          const panels = panelsTrack.children;
-          const curH = panels[curDayIdx] ? panels[curDayIdx].offsetHeight : 0;
-          const tgtH = panels[targetIdx] ? panels[targetIdx].offsetHeight : 0;
-          const progress = Math.min(1, Math.abs(appliedDx) / Math.max(1, panelWidth));
+        const viewWidth = curViewEl.offsetWidth || mainContentEl.offsetWidth || (typeof window !== 'undefined' ? window.innerWidth : 375);
+        const viewStep = viewWidth + pageGap;
+        const appliedDx = hasTarget ? dx : dx * 0.28;
 
-          panelsTrack.classList.add('swiping');
-          panelsTrack.style.transition = 'none';
-          panelsEl.style.transition = 'none';
-          panelsTrack.style.transform = `translateX(${-curDayIdx * panelStep + appliedDx}px)`;
-          if (curH > 0 && tgtH > 0) {
-            panelsEl.style.height = `${Math.round(curH + (tgtH - curH) * progress)}px`;
-          }
-          dragState = { mode: 'day', curDayIdx };
-        } else {
-          const viewIdx = views.indexOf(activeView);
-          const targetViewIdx = dx < 0 ? viewIdx + 1 : viewIdx - 1;
-          const hasTarget = targetViewIdx >= 0 && targetViewIdx < views.length;
-          const curViewEl = getViewElement(activeView);
-          const nextViewEl = hasTarget ? getViewElement(views[targetViewIdx]) : null;
-          if (!curViewEl) return;
+        mainContentEl.style.overflowX = 'hidden';
+        mainContentEl.style.position = 'relative';
+        curViewEl.style.transition = 'none';
+        curViewEl.style.willChange = 'transform';
+        curViewEl.style.transform = `translateX(${appliedDx}px)`;
 
-          if (dragState && dragState.nextViewEl && dragState.nextViewEl !== nextViewEl) {
-            clearViewPreviewStyles(null, dragState.nextViewEl);
-          }
-
-          const viewWidth = curViewEl.offsetWidth || mainContentEl.offsetWidth || (typeof window !== 'undefined' ? window.innerWidth : 375);
-          const viewStep = viewWidth + pageGap;
-          const appliedDx = hasTarget ? dx : dx * 0.28;
-
-          mainContentEl.style.overflowX = 'hidden';
-          mainContentEl.style.position = 'relative';
-          curViewEl.style.transition = 'none';
-          curViewEl.style.willChange = 'transform';
-          curViewEl.style.transform = `translateX(${appliedDx}px)`;
-
-          if (nextViewEl) {
-            nextViewEl.style.position = 'absolute';
-            nextViewEl.style.top = `${curViewEl.offsetTop}px`;
-            nextViewEl.style.left = `${curViewEl.offsetLeft}px`;
-            nextViewEl.style.width = `${viewWidth}px`;
-            nextViewEl.style.display = 'block';
-            nextViewEl.style.pointerEvents = 'none';
-            nextViewEl.style.transition = 'none';
-            nextViewEl.style.willChange = 'transform';
-            nextViewEl.style.transform = `translateX(${appliedDx + (dx < 0 ? viewStep : -viewStep)}px)`;
-          }
-
-          dragState = {
-            mode: 'view',
-            curViewEl,
-            nextViewEl,
-            targetViewIdx: hasTarget ? targetViewIdx : -1,
-            viewStep,
-            dir: dx < 0 ? 'left' : 'right',
-          };
+        if (nextViewEl) {
+          nextViewEl.style.position = 'absolute';
+          nextViewEl.style.top = `${curViewEl.offsetTop}px`;
+          nextViewEl.style.left = `${curViewEl.offsetLeft}px`;
+          nextViewEl.style.width = `${viewWidth}px`;
+          nextViewEl.style.display = 'block';
+          nextViewEl.style.pointerEvents = 'none';
+          nextViewEl.style.transition = 'none';
+          nextViewEl.style.willChange = 'transform';
+          nextViewEl.style.transform = `translateX(${appliedDx + (dx < 0 ? viewStep : -viewStep)}px)`;
         }
+
+        dragState = {
+          curViewEl,
+          nextViewEl,
+          targetViewName,
+          viewStep,
+          dir: dx < 0 ? 'left' : 'right',
+        };
       },
       onEnd: ({ triggered, dir }) => {
         const state = dragState;
         dragState = null;
         if (!state) return;
 
-        if (state.mode === 'day') {
-          if (triggered) {
-            const nextIdx = dir === 'left' ? state.curDayIdx + 1 : state.curDayIdx - 1;
-            if (nextIdx >= 0 && nextIdx < days.length) {
-              selectDay(days[nextIdx], true);
-              return;
-            }
-          }
-          selectDay(getCurrentDay(), true);
-          return;
+        const { curViewEl, nextViewEl, targetViewName, viewStep } = state;
+        const commit = Boolean(triggered && targetViewName && nextViewEl);
+        const curTargetX = commit ? (dir === 'left' ? -viewStep : viewStep) : 0;
+        const nextTargetX = commit ? 0 : (state.dir === 'left' ? viewStep : -viewStep);
+
+        curViewEl.style.transition = `transform ${swipeMs}ms ${easing}`;
+        curViewEl.style.transform = `translateX(${curTargetX}px)`;
+        if (nextViewEl) {
+          nextViewEl.style.transition = `transform ${swipeMs}ms ${easing}`;
+          nextViewEl.style.transform = `translateX(${nextTargetX}px)`;
         }
 
-        if (state.mode === 'view') {
-          const { curViewEl, nextViewEl, targetViewIdx, viewStep } = state;
-          const commit = Boolean(triggered && targetViewIdx !== -1 && nextViewEl);
-          const curTargetX = commit ? (dir === 'left' ? -viewStep : viewStep) : 0;
-          const nextTargetX = commit ? 0 : (state.dir === 'left' ? viewStep : -viewStep);
-
-          curViewEl.style.transition = `transform ${swipeMs}ms ${easing}`;
-          curViewEl.style.transform = `translateX(${curTargetX}px)`;
-          if (nextViewEl) {
-            nextViewEl.style.transition = `transform ${swipeMs}ms ${easing}`;
-            nextViewEl.style.transform = `translateX(${nextTargetX}px)`;
-          }
-
-          finalizePendingViewTransition({ applySetView: false });
-          pendingViewTransition = { curViewEl, nextViewEl, commit, targetViewIdx };
-          viewAnimTimer = setTimeout(() => {
-            finalizePendingViewTransition({ applySetView: true });
-          }, swipeMs + 15);
-        }
+        finalizePendingViewTransition({ applySetView: false });
+        pendingViewTransition = { curViewEl, nextViewEl, commit, targetViewName };
+        viewAnimTimer = setTimeout(() => {
+          finalizePendingViewTransition({ applySetView: true });
+        }, swipeMs + 15);
       },
     });
 
     function onExternalViewChange() {
       if (isApplyingSetView) return;
+      detector.cancel();
       finalizePendingViewTransition({ applySetView: false });
-      if (dragState && dragState.mode === 'view') {
+      if (dragState) {
         clearViewPreviewStyles(dragState.curViewEl, dragState.nextViewEl);
         clearAllViewPreviewStyles();
         dragState = null;

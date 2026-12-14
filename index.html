@@ -137,7 +137,7 @@
         <!-- VIEW 2: ATTENDANCE -->
         <section id="view-attendance" class="m3-view" aria-label="Attendance tracker">
           <!-- Sub-navigation tabs: Track vs Progress -->
-          <m3e-tabs id="attSubTabs" class="att-sub-tabs" variant="primary" stretch>
+          <m3e-tabs id="attSubTabs" class="att-sub-tabs" variant="primary" stretch disable-swipe>
             <m3e-tab for="attPanelTrack" selected>
               <span slot="icon" class="material-symbols-outlined" aria-hidden="true">edit_calendar</span>
               Track
@@ -163,14 +163,14 @@
                   </m3e-icon-button>
                 </div>
                 <div class="att-logger-actions">
-                  <m3e-button id="attTodayBtn" variant="text">Today</m3e-button>
-                  <m3e-button id="attMarkAllPresentBtn" variant="filled">
+                  <m3e-button id="attTodayBtn" size="small" variant="text">Today</m3e-button>
+                  <m3e-button id="attMarkAllPresentBtn" size="small" variant="filled">
                     <span slot="icon" class="material-symbols-outlined" aria-hidden="true">done_all</span>
-                    Mark all present
+                    All present
                   </m3e-button>
-                  <m3e-button id="attMarkAllAbsentBtn" variant="tonal">
+                  <m3e-button id="attMarkAllAbsentBtn" size="small" variant="tonal">
                     <span slot="icon" class="material-symbols-outlined" aria-hidden="true">event_busy</span>
-                    Mark all absent
+                    All absent
                   </m3e-button>
                 </div>
               </div>

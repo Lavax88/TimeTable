@@ -32,17 +32,27 @@
     girls: 73,
   };
 
-  const SLOT_KEY_RE = /^(\d{4}-\d{2}-\d{2})\|([01]\d|2[0-3]):[0-5]\d$/;
+  const SLOT_KEY_RE = /^(\d{4}-\d{2}-\d{2})\|([01]\d|2[0-3]):[0-5]\d(?:#(\d+))?$/;
 
-  function makeSlotKey(dateStr, startTime) {
+  function makeSlotKey(dateStr, startTime, hourIndex = null) {
     if (!dateStr || !startTime) return '';
-    return `${String(dateStr).trim()}|${String(startTime).trim()}`;
+    const base = `${String(dateStr).trim()}|${String(startTime).trim()}`;
+    if (hourIndex !== null && hourIndex !== undefined && Number.isInteger(Number(hourIndex))) {
+      return `${base}#${Number(hourIndex)}`;
+    }
+    return base;
   }
 
   function parseSlotKey(slotKey) {
-    if (typeof slotKey !== 'string' || !SLOT_KEY_RE.test(slotKey)) return null;
-    const [date, startTime] = slotKey.split('|');
-    return { date, startTime };
+    if (typeof slotKey !== 'string') return null;
+    const match = SLOT_KEY_RE.exec(slotKey);
+    if (!match) return null;
+    const [date, startTime] = slotKey.split('#')[0].split('|');
+    return {
+      date,
+      startTime,
+      hourIndex: match[3] !== undefined ? Number(match[3]) : null,
+    };
   }
 
   function getThresholdForProfile(profile) {
@@ -265,7 +275,25 @@
       const r = resolvePeriodForDate(p, dateStr, adminSubsMap, localSubsMap);
       const hasTrackedHour = Array.isArray(r.hourSubjects) && r.hourSubjects.some(isTrackedSubject);
       // Show period if it's originally tracked, substituted to a tracked subject, or cancelled from a tracked subject.
-      if (isTrackedSubject(r.effectiveSubject) || hasTrackedHour || isTrackedSubject(r.originalSubject)) {
+      if (!(isTrackedSubject(r.effectiveSubject) || hasTrackedHour || isTrackedSubject(r.originalSubject))) {
+        continue;
+      }
+      if (Array.isArray(r.hourSubjects) && r.hourSubjects.length > 1) {
+        const hourCount = r.hourSubjects.length;
+        r.hourSubjects.forEach((subj, hourIndex) => {
+          resolved.push({
+            ...r,
+            slotKey: makeSlotKey(dateStr, r.start, hourIndex),
+            baseSlotKey: r.slotKey,
+            hourIndex,
+            hourCount,
+            effectiveSubject: subj,
+            weight: 1,
+            isSubstituted: subj !== r.originalSubject,
+            isCancelled: subj === CANCELLED_KEY,
+          });
+        });
+      } else {
         resolved.push(r);
       }
     }
@@ -370,19 +398,42 @@
       };
     }
 
-    // Group logged slot keys by date to avoid recomputing day schedules repeatedly.
+    function applyMarkToBucket(bucket, mark, weight) {
+      if (mark === STATUS.PRESENT) {
+        bucket.attended += weight;
+        bucket.total += weight;
+      } else if (mark === STATUS.DUTY_LEAVE) {
+        bucket.attended += weight;
+        bucket.total += weight;
+        bucket.dutyLeaveHours += weight;
+      } else if (mark === STATUS.ABSENT) {
+        bucket.total += weight;
+        bucket.absentHours += weight;
+      }
+    }
+
+    // Group logged slot keys by date and startTime to support both base and per-hour (#index) keys.
     const recordsByDate = new Map();
     for (const [slotKey, mark] of Object.entries(records || {})) {
       if (!VALID_STATUSES.includes(mark)) continue;
       const parsed = parseSlotKey(slotKey);
       if (!parsed) continue;
       if (!recordsByDate.has(parsed.date)) {
-        recordsByDate.set(parsed.date, []);
+        recordsByDate.set(parsed.date, new Map());
       }
-      recordsByDate.get(parsed.date).push({ slotKey, startTime: parsed.startTime, mark });
+      const byStart = recordsByDate.get(parsed.date);
+      if (!byStart.has(parsed.startTime)) {
+        byStart.set(parsed.startTime, { baseMark: null, hourMarks: {} });
+      }
+      const entry = byStart.get(parsed.startTime);
+      if (parsed.hourIndex === null) {
+        entry.baseMark = mark;
+      } else {
+        entry.hourMarks[parsed.hourIndex] = mark;
+      }
     }
 
-    for (const [dateStr, entries] of recordsByDate.entries()) {
+    for (const [dateStr, byStart] of recordsByDate.entries()) {
       const rawPeriods = getRawSchedulePeriodsForDate(dateStr, schedule, holidays, remedials, events, subjects);
       if (rawPeriods.length === 0) continue;
 
@@ -391,33 +442,28 @@
         periodByStart.set(p.start, p);
       }
 
-      for (const { mark, startTime } of entries) {
-        if (mark === STATUS.CANCELLED) continue;
+      for (const [startTime, { baseMark, hourMarks }] of byStart.entries()) {
         const rawPeriod = periodByStart.get(startTime);
         if (!rawPeriod) continue;
 
         const resolved = resolvePeriodForDate(rawPeriod, dateStr, adminSubsMap, localSubsMap);
         if (resolved.isCancelled) continue;
 
-        const allocations = Array.isArray(resolved.hourSubjects)
-          ? resolved.hourSubjects.map(subj => ({ subject: subj, weight: 1 }))
-          : [{ subject: resolved.effectiveSubject, weight: resolved.weight }];
-
-        for (const alloc of allocations) {
-          if (alloc.subject === CANCELLED_KEY || !isTrackedSubject(alloc.subject)) continue;
-          const bucket = accum[alloc.subject];
+        if (Array.isArray(resolved.hourSubjects) && resolved.hourSubjects.length > 1) {
+          resolved.hourSubjects.forEach((subj, hourIndex) => {
+            const mark = hourMarks[hourIndex] || baseMark;
+            if (!mark || mark === STATUS.CANCELLED) return;
+            if (subj === CANCELLED_KEY || !isTrackedSubject(subj)) return;
+            const bucket = accum[subj];
+            if (!bucket) return;
+            applyMarkToBucket(bucket, mark, 1);
+          });
+        } else {
+          if (!baseMark || baseMark === STATUS.CANCELLED) continue;
+          if (!isTrackedSubject(resolved.effectiveSubject)) continue;
+          const bucket = accum[resolved.effectiveSubject];
           if (!bucket) continue;
-          if (mark === STATUS.PRESENT) {
-            bucket.attended += alloc.weight;
-            bucket.total += alloc.weight;
-          } else if (mark === STATUS.DUTY_LEAVE) {
-            bucket.attended += alloc.weight;
-            bucket.total += alloc.weight;
-            bucket.dutyLeaveHours += alloc.weight;
-          } else if (mark === STATUS.ABSENT) {
-            bucket.total += alloc.weight;
-            bucket.absentHours += alloc.weight;
-          }
+          applyMarkToBucket(bucket, baseMark, resolved.weight);
         }
       }
     }

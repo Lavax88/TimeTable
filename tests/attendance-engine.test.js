@@ -229,3 +229,49 @@ test('AttendanceEngine - holidays block periods and series exams grant 6hr atten
   assert.equal(dbms.attended, 6);
   assert.equal(dbms.total, 6);
 });
+
+test('AttendanceEngine - getPeriodsForDate splits 3-hour lab substitution into 3 individual hour rows with independent marks', () => {
+  const dateStr = '2026-12-14'; // Monday: 10:50 DBMSLAB (weight 3)
+  const adminSubs = [
+    { date: dateStr, startTime: '10:50', hourSubjects: ['OS', 'COA', 'CANCELLED'], note: 'Split lab' },
+  ];
+
+  const periods = AE.getPeriodsForDate(dateStr, data.SCHEDULE, data.SUBJECTS, [], adminSubs, {}, [], []);
+  const splitRows = periods.filter(p => p.baseSlotKey === `${dateStr}|10:50`);
+  assert.equal(splitRows.length, 3);
+  assert.deepEqual(splitRows.map(p => p.slotKey), [
+    `${dateStr}|10:50#0`,
+    `${dateStr}|10:50#1`,
+    `${dateStr}|10:50#2`,
+  ]);
+  assert.deepEqual(splitRows.map(p => p.effectiveSubject), ['OS', 'COA', 'CANCELLED']);
+  assert.deepEqual(splitRows.map(p => p.weight), [1, 1, 1]);
+  assert.deepEqual(splitRows.map(p => p.isCancelled), [false, false, true]);
+
+  const records = {
+    [`${dateStr}|10:50#0`]: 'P',
+    [`${dateStr}|10:50#1`]: 'A',
+    [`${dateStr}|10:50#2`]: 'P',
+  };
+  const stats = AE.computeSubjectStats({
+    subjects: data.SUBJECTS,
+    schedule: data.SCHEDULE,
+    records,
+    adminSubs,
+    thresholdPercent: 75,
+  });
+  const byKey = k => stats.subjects.find(s => s.key === k);
+  assert.equal(byKey('OS').attended, 1);
+  assert.equal(byKey('OS').total, 1);
+  assert.equal(byKey('COA').attended, 0);
+  assert.equal(byKey('COA').total, 1);
+
+  const backup = AE.validateImportPayload({
+    profile: 'boys',
+    records,
+    localSubs: {},
+    offsets: {},
+  });
+  assert.equal(backup.valid, true);
+  assert.equal(backup.data.records[`${dateStr}|10:50#0`], 'P');
+});

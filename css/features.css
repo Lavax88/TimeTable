@@ -684,14 +684,30 @@ m3e-dialog.att-dialog {
 }
 
 @media (max-width: 480px) {
+  .att-logger-actions {
+    width: 100%;
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    gap: 8px;
+  }
+
+  .att-logger-actions m3e-button {
+    --m3e-button-small-leading-space: 10px;
+    --m3e-button-small-trailing-space: 10px;
+    --m3e-button-small-label-text-font-size: 0.78rem;
+    --m3e-button-small-icon-size: 16px;
+    white-space: nowrap;
+  }
+
   .att-status-group {
     --m3e-standard-button-group-extra-small-spacing: 4px;
   }
 
   .att-status-m3 {
-    min-width: 34px;
-    --m3e-button-extra-small-leading-space: 8px;
-    --m3e-button-extra-small-trailing-space: 8px;
+    min-width: 44px;
+    --m3e-button-extra-small-leading-space: 6px;
+    --m3e-button-extra-small-trailing-space: 6px;
+    white-space: nowrap;
   }
 
   .att-period-controls {
