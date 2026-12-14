@@ -188,7 +188,7 @@ async function loadData() {
 
 function setMinDates() {
   const min = formatDateKey(new Date());
-  document.querySelectorAll('.event-datepicker, .series-datepicker, #holidayPicker').forEach((picker) => {
+  document.querySelectorAll('.event-datepicker, .series-datepicker, #holidayPicker, #holidayEndPicker').forEach((picker) => {
     picker.setAttribute('min-date', min);
   });
 }
@@ -198,6 +198,7 @@ function initInitialDatePickers() {
     bindDatePicker(row.querySelector('m3e-datepicker'), row.querySelector('.event-date, .series-date'));
   });
   bindDatePicker(document.getElementById('holidayPicker'), document.getElementById('holidayDate'));
+  bindDatePicker(document.getElementById('holidayEndPicker'), document.getElementById('holidayEndDate'));
   const subPicker = document.getElementById('subDatePicker');
   const subInput = document.getElementById('subDate');
   bindDatePicker(subPicker, subInput);
@@ -972,15 +973,22 @@ document.getElementById('clearAllBtn').addEventListener('click', () => {
 
 document.getElementById('addHolidayBtn').addEventListener('click', () => {
   const date = document.getElementById('holidayDate').value;
+  const endDate = document.getElementById('holidayEndDate').value;
   if (!date) {
-    alert('Please select a date.');
+    alert('Please select a From date.');
+    return;
+  }
+  if (endDate && endDate < date) {
+    alert('To date must be on or after From date.');
     return;
   }
   if (!pwdInput.value) {
     alert('Please enter the Admin Password at the top first.');
     return;
   }
-  sendToAPI({ password: pwdInput.value, action: 'add_holiday', holidayDate: date });
+  const payload = { password: pwdInput.value, action: 'add_holiday', holidayDate: date };
+  if (endDate) payload.holidayEndDate = endDate;
+  sendToAPI(payload);
 });
 
 function removeHoliday(date) {

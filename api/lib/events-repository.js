@@ -307,12 +307,27 @@ class EventsRepository {
         break;
       }
       case 'add_holiday': {
-        const date = body.holidayDate;
-        if (!ScheduleEngine.isValidDateKey(date)) {
+        const startDate = body.fromDate || body.holidayDate;
+        const endDate = body.toDate || body.holidayEndDate || startDate;
+        if (!ScheduleEngine.isValidDateKey(startDate) || !ScheduleEngine.isValidDateKey(endDate)) {
           throw new RepositoryError('Holiday date must be in YYYY-MM-DD format.', 400);
         }
-        if (!current.HOLIDAYS.includes(date)) {
-          current.HOLIDAYS.push(date);
+        const startD = ScheduleEngine.toLocalDate(startDate, 12, 0, 0);
+        const endD = ScheduleEngine.toLocalDate(endDate, 12, 0, 0);
+        if (!startD || !endD || endD.getTime() < startD.getTime()) {
+          throw new RepositoryError('Holiday end date must be on or after start date.', 400);
+        }
+        const dayDiff = Math.round((endD.getTime() - startD.getTime()) / 86400000);
+        if (dayDiff > 90) {
+          throw new RepositoryError('Holiday range cannot exceed 90 days at once.', 400);
+        }
+        for (let i = 0; i <= dayDiff; i++) {
+          const cur = new Date(startD);
+          cur.setDate(startD.getDate() + i);
+          const key = ScheduleEngine.formatDateKey(cur);
+          if (key && !current.HOLIDAYS.includes(key)) {
+            current.HOLIDAYS.push(key);
+          }
         }
         break;
       }

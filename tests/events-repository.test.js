@@ -178,3 +178,19 @@ test('EventsRepository - upsert and delete substitutions and remedials without e
   assert.equal(after.SUBSTITUTIONS.length, 0);
   assert.equal(after.REMEDIALS.length, 0);
 });
+
+test('EventsRepository - add_holiday supports from/to date ranges and validates order', async () => {
+  const adapter = new InMemoryAdapter({ EVENTS: [], HOLIDAYS: ['2026-12-25'], SETTINGS: {} });
+  const repo = new EventsRepository(adapter);
+
+  const res = await repo.applyMutation('add_holiday', {
+    holidayDate: '2026-12-24',
+    holidayEndDate: '2026-12-27',
+  });
+  assert.deepEqual(res.data.HOLIDAYS.sort(), ['2026-12-24', '2026-12-25', '2026-12-26', '2026-12-27']);
+
+  await assert.rejects(
+    () => repo.applyMutation('add_holiday', { holidayDate: '2026-12-28', holidayEndDate: '2026-12-25' }),
+    /end date must be on or after start date/i
+  );
+});
