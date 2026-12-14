@@ -209,6 +209,7 @@ function renderDailyLogger() {
   const dayMeta = document.getElementById('attDayMeta');
   const container = document.getElementById('attDayPeriods');
   const markAllBtn = document.getElementById('attMarkAllPresentBtn');
+  const markAllAbsentBtn = document.getElementById('attMarkAllAbsentBtn');
   if (!container) return;
 
   const dayName = AE.getDayNameForDate(_selectedDate);
@@ -238,6 +239,9 @@ function renderDailyLogger() {
 
   if (markAllBtn) {
     markAllBtn.disabled = isHoliday || periods.filter(p => !p.isCancelled).length === 0;
+  }
+  if (markAllAbsentBtn) {
+    markAllAbsentBtn.disabled = isHoliday || periods.filter(p => !p.isCancelled).length === 0;
   }
 
   if (isHoliday) {
@@ -504,6 +508,7 @@ function bindEvents() {
   const nextBtn = document.getElementById('attNextDayBtn');
   const todayBtn = document.getElementById('attTodayBtn');
   const markAllBtn = document.getElementById('attMarkAllPresentBtn');
+  const markAllAbsentBtn = document.getElementById('attMarkAllAbsentBtn');
 
   if (dateInput) {
     dateInput.addEventListener('change', () => {
@@ -547,6 +552,29 @@ function bindEvents() {
       periods.forEach((p) => {
         if (!p.isCancelled && AE.isTrackedSubject(p.effectiveSubject)) {
           bulk[p.slotKey] = AE.STATUS.PRESENT;
+        }
+      });
+      store.setAttendanceRecordsBulk(bulk);
+      renderStatsAndGrid();
+      renderDailyLogger();
+    });
+  }
+  if (markAllAbsentBtn) {
+    markAllAbsentBtn.addEventListener('click', () => {
+      const periods = AE.getPeriodsForDate(
+        _selectedDate,
+        _data.schedule,
+        _data.subjects,
+        _data.holidays,
+        _data.substitutions,
+        store.getLocalSubstitutions(),
+        _data.remedials,
+        _data.events
+      );
+      const bulk = {};
+      periods.forEach((p) => {
+        if (!p.isCancelled && AE.isTrackedSubject(p.effectiveSubject)) {
+          bulk[p.slotKey] = AE.STATUS.ABSENT;
         }
       });
       store.setAttendanceRecordsBulk(bulk);

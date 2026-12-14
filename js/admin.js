@@ -247,10 +247,10 @@ function populateSubPeriodSelect(selectedStart = '') {
   const dayName = d ? window.ScheduleEngine.DAY_NAMES[d.getDay()] : '';
   const basePeriods = Array.isArray(_schedule[dayName]) ? _schedule[dayName] : [];
   const dayRemedials = _remedials.filter(r => r.date === dateStr);
-  const combined = basePeriods.map(p => ({ start: p[0], end: p[1], subject: p[2], isRemedial: false }));
+  const combined = basePeriods.map(p => ({ start: p[0], end: p[1], subject: p[2], weight: Number(p[4]) > 1 ? Number(p[4]) : 1, isRemedial: false }));
   dayRemedials.forEach((r) => {
     const idx = combined.findIndex(p => p.start === r.startTime);
-    const entry = { start: r.startTime, end: r.endTime, subject: r.subject, isRemedial: true };
+    const entry = { start: r.startTime, end: r.endTime, subject: r.subject, weight: Number(r.weight) > 1 ? Number(r.weight) : 1, isRemedial: true };
     if (idx !== -1) combined[idx] = entry;
     else combined.push(entry);
   });
@@ -262,17 +262,61 @@ function populateSubPeriodSelect(selectedStart = '') {
     opt.setAttribute('disabled', '');
     opt.textContent = `No classes scheduled (${dayName})`;
     sel.appendChild(opt);
+    renderSubSubjectInputs(1);
     return;
   }
   combined.forEach((p) => {
     const opt = document.createElement('m3e-option');
     opt.setAttribute('value', p.start);
+    opt.dataset.weight = String(p.weight);
+    opt.dataset.subject = p.subject;
     const label = `${fmt(p.start)}–${fmt(p.end)} · ${p.subject}${p.isRemedial ? ' (Remedial)' : ''}`;
     opt.textContent = label;
     sel.appendChild(opt);
   });
   if (selectedStart) {
     setSelectValue(sel, selectedStart);
+  }
+  const chosenOpt = sel.querySelector(`m3e-option[value="${selectedStart || (combined[0] && combined[0].start)}"]`);
+  renderSubSubjectInputs(chosenOpt ? Number(chosenOpt.dataset.weight) || 1 : 1);
+  if (!sel.dataset.weightBound) {
+    sel.dataset.weightBound = 'true';
+    sel.addEventListener('change', () => {
+      const opt = sel.querySelector(`m3e-option[value="${sel.value}"]`);
+      renderSubSubjectInputs(opt ? Number(opt.dataset.weight) || 1 : 1);
+    });
+  }
+}
+
+function renderSubSubjectInputs(weight = 1, hourValues = null, defaultSubject = '') {
+  const singleWrap = document.getElementById('subSingleWrap');
+  const hoursWrap = document.getElementById('subHoursWrap');
+  if (!singleWrap || !hoursWrap) return;
+
+  if (weight > 1) {
+    singleWrap.style.display = 'none';
+    hoursWrap.style.display = 'grid';
+    hoursWrap.innerHTML = '';
+    for (let i = 0; i < weight; i++) {
+      const field = document.createElement('m3e-form-field');
+      field.setAttribute('variant', 'outlined');
+      field.setAttribute('hide-subscript', 'always');
+      const label = document.createElement('label');
+      label.setAttribute('slot', 'label');
+      label.textContent = `Hour ${i + 1}`;
+      const hSel = document.createElement('m3e-select');
+      hSel.className = 'admin-sub-hour-select';
+      hSel.dataset.hourIndex = String(i);
+      field.appendChild(label);
+      field.appendChild(hSel);
+      hoursWrap.appendChild(field);
+      const val = (Array.isArray(hourValues) && hourValues[i]) ? hourValues[i] : defaultSubject;
+      populateKeyedSubjectSelect(hSel, true, val);
+    }
+  } else {
+    singleWrap.style.display = '';
+    hoursWrap.style.display = 'none';
+    hoursWrap.innerHTML = '';
   }
 }
 
@@ -288,9 +332,14 @@ function renderSubstitutionsList() {
   sorted.forEach((sub) => {
     const row = document.createElement('div');
     row.className = 'admin-sub-item';
-    const subjLabel = sub.actualSubject === 'CANCELLED'
-      ? 'CANCELLED (No Class)'
-      : ((_subjects[sub.actualSubject] && _subjects[sub.actualSubject].name) || sub.actualSubject);
+    const formatOne = key => (key === 'CANCELLED'
+      ? 'CANCELLED'
+      : ((_subjects[key] && (_subjects[key].chipLabel || _subjects[key].name)) || key));
+    const subjLabel = Array.isArray(sub.hourSubjects) && sub.hourSubjects.length > 0
+      ? sub.hourSubjects.map(formatOne).join(' / ')
+      : (sub.actualSubject === 'CANCELLED'
+        ? 'CANCELLED (No Class)'
+        : ((_subjects[sub.actualSubject] && _subjects[sub.actualSubject].name) || sub.actualSubject));
     row.innerHTML = `
       <div class="admin-sub-meta">
         <strong>${escapeHtml(sub.date)} · ${escapeHtml(fmt(sub.startTime))}</strong>
@@ -305,7 +354,12 @@ function renderSubstitutionsList() {
       document.getElementById('subDate').value = sub.date;
       notifyFieldState(document.getElementById('subDate'));
       populateSubPeriodSelect(sub.startTime);
-      setSelectValue(document.getElementById('subActualSubject'), sub.actualSubject);
+      if (Array.isArray(sub.hourSubjects) && sub.hourSubjects.length > 1) {
+        renderSubSubjectInputs(sub.hourSubjects.length, sub.hourSubjects);
+      } else {
+        renderSubSubjectInputs(1);
+        setSelectValue(document.getElementById('subActualSubject'), sub.actualSubject);
+      }
       document.getElementById('subNote').value = sub.note || '';
       notifyFieldState(document.getElementById('subNote'));
     });
@@ -970,13 +1024,36 @@ const saveSubBtn = document.getElementById('saveSubBtn');
 if (saveSubBtn) {
   saveSubBtn.addEventListener('click', () => {
     const date = document.getElementById('subDate').value;
-    const startTime = document.getElementById('subPeriod').value;
-    const actualSubject = document.getElementById('subActualSubject').value;
+    const periodSel = document.getElementById('subPeriod');
+    const startTime = periodSel ? periodSel.value : '';
     const note = document.getElementById('subNote').value.trim();
-    if (!date || !startTime || !actualSubject) {
-      alert('Please select a date, period, and actual subject.');
+    const hourSelects = document.querySelectorAll('#subHoursWrap .admin-sub-hour-select');
+
+    if (!date || !startTime) {
+      alert('Please select a date and period.');
       return;
     }
+
+    let substitution;
+    if (hourSelects.length > 1) {
+      const hourSubjects = [];
+      hourSelects.forEach((hSel) => {
+        if (hSel.value) hourSubjects.push(hSel.value);
+      });
+      if (hourSubjects.length !== hourSelects.length) {
+        alert('Please select a subject for every hour of the lab.');
+        return;
+      }
+      substitution = { date, startTime, hourSubjects, actualSubject: hourSubjects[0], note };
+    } else {
+      const actualSubject = document.getElementById('subActualSubject').value;
+      if (!actualSubject) {
+        alert('Please select an actual subject.');
+        return;
+      }
+      substitution = { date, startTime, actualSubject, note };
+    }
+
     if (!pwdInput.value) {
       alert('Please enter the Admin Password at the top first.');
       return;
@@ -984,7 +1061,7 @@ if (saveSubBtn) {
     sendToAPI({
       password: pwdInput.value,
       action: 'upsert_substitution',
-      substitution: { date, startTime, actualSubject, note },
+      substitution,
     });
   });
 }
