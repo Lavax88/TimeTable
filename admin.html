@@ -226,12 +226,15 @@
                   <m3e-option value="" disabled>Select date first…</m3e-option>
                 </m3e-select>
               </m3e-form-field>
-              <m3e-form-field variant="outlined" hide-subscript="always">
-                <label slot="label" for="subActualSubject">Actual Subject</label>
-                <m3e-select id="subActualSubject">
-                  <m3e-option value="" disabled>Loading subjects…</m3e-option>
-                </m3e-select>
-              </m3e-form-field>
+              <div id="subSingleWrap">
+                <m3e-form-field variant="outlined" hide-subscript="always">
+                  <label slot="label" for="subActualSubject">Actual Subject</label>
+                  <m3e-select id="subActualSubject">
+                    <m3e-option value="" disabled>Loading subjects…</m3e-option>
+                  </m3e-select>
+                </m3e-form-field>
+              </div>
+              <div id="subHoursWrap" class="admin-sub-hours-wrap" style="display: none;"></div>
               <m3e-form-field variant="outlined" hide-subscript="always">
                 <label slot="label" for="subNote">Note (optional)</label>
                 <input type="text" id="subNote" maxlength="120" placeholder="e.g. Faculty exchange">

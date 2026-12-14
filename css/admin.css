@@ -474,3 +474,10 @@ body.dev-mobile-ui .series-row {
   gap: 4px;
   flex-shrink: 0;
 }
+
+.admin-sub-hours-wrap {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 10px;
+}
