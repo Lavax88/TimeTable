@@ -684,6 +684,21 @@ m3e-dialog.att-dialog {
 }
 
 @media (max-width: 480px) {
+  .att-logger-actions {
+    width: 100%;
+    flex-wrap: nowrap;
+    justify-content: space-between;
+    gap: 4px;
+  }
+
+  .att-logger-actions m3e-button {
+    --m3e-button-small-leading-space: 10px;
+    --m3e-button-small-trailing-space: 10px;
+    --m3e-button-small-label-text-font-size: 0.78rem;
+    --m3e-button-small-icon-size: 16px;
+    white-space: nowrap;
+  }
+
   .att-status-group {
     --m3e-standard-button-group-extra-small-spacing: 4px;
   }
