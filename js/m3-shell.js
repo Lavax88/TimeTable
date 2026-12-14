@@ -39,7 +39,14 @@ const VIEW_TITLES = {
   subjects: 'Subjects & Advisors',
 };
 
-const VALID_VIEWS = Object.keys(VIEW_TITLES);
+function getAvailableViews() {
+  const views = [];
+  document.querySelectorAll('.m3-view[id^="view-"]').forEach((el) => {
+    const name = el.id.slice('view-'.length);
+    if (name && !views.includes(name)) views.push(name);
+  });
+  return views.length > 0 ? views : Object.keys(VIEW_TITLES);
+}
 
 function readSavedTheme() {
   try {
@@ -366,9 +373,10 @@ function bindSeedColorPicker() {
 }
 
 export function setView(viewName) {
-  const target = VALID_VIEWS.includes(viewName) ? viewName : 'schedule';
+  const availableViews = getAvailableViews();
+  const target = availableViews.includes(viewName) ? viewName : (availableViews[0] || 'schedule');
 
-  for (const name of VALID_VIEWS) {
+  for (const name of availableViews) {
     const viewEl = document.getElementById(`view-${name}`);
     if (viewEl) {
       viewEl.classList.toggle('m3-view--active', name === target);
@@ -389,8 +397,11 @@ export function setView(viewName) {
   });
 
   const appBarTitle = document.getElementById('appBarTitle');
-  if (appBarTitle && VIEW_TITLES[target]) {
-    appBarTitle.textContent = VIEW_TITLES[target];
+  if (appBarTitle) {
+    const viewEl = document.getElementById(`view-${target}`);
+    appBarTitle.textContent = VIEW_TITLES[target]
+      || (viewEl && (viewEl.getAttribute('data-view-title') || viewEl.getAttribute('aria-label')))
+      || target;
   }
 
   document.dispatchEvent(new CustomEvent('m3shell:viewchange', { detail: { view: target } }));

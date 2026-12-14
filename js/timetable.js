@@ -615,12 +615,6 @@ async function initTimetableApp() {
     if (mainContentEl && SwipeNavigator && typeof SwipeNavigator.attachUnifiedSwipe === 'function') {
       SwipeNavigator.attachUnifiedSwipe({
         mainContentEl,
-        panelsEl,
-        panelsTrack,
-        days: WEEK_DAYS,
-        getCurrentDay: () => currentDay,
-        selectDay,
-        isExamMode: () => document.body.classList.contains('exam-mode'),
         setView: M3Shell.setView,
       });
     }
