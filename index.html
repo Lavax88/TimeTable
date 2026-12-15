@@ -77,7 +77,10 @@
           Attendance
         </m3e-nav-item>
         <m3e-nav-item data-nav-view="tasks">
-          <span slot="icon" class="material-symbols-outlined">checklist</span>
+          <span slot="icon" class="nav-icon-wrap">
+            <span id="navTasksRailIcon" class="material-symbols-outlined">checklist</span>
+            <m3e-badge id="navTasksRailBadge" class="nav-tasks-badge" for="navTasksRailIcon" size="medium" hidden></m3e-badge>
+          </span>
           Tasks
         </m3e-nav-item>
         <m3e-nav-item data-nav-view="subjects">
@@ -306,7 +309,10 @@
         Attendance
       </m3e-nav-item>
       <m3e-nav-item data-nav-view="tasks">
-        <span slot="icon" class="material-symbols-outlined">checklist</span>
+        <span slot="icon" class="nav-icon-wrap">
+          <span id="navTasksBarIcon" class="material-symbols-outlined">checklist</span>
+          <m3e-badge id="navTasksBarBadge" class="nav-tasks-badge" for="navTasksBarIcon" size="medium" hidden></m3e-badge>
+        </span>
         Tasks
       </m3e-nav-item>
       <m3e-nav-item data-nav-view="subjects">

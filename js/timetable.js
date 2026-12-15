@@ -295,8 +295,25 @@ function renderUrgentTasksStrip(upcoming) {
   strip.style.display = '';
 }
 
+function updateNavTasksBadge(upcoming) {
+  const activeCount = upcoming.filter(ev => !(ev.type !== 'exam' && ClientStore.isEventCompleted(ev))).length;
+  const label = activeCount > 99 ? '99+' : String(activeCount);
+  document.querySelectorAll('.nav-tasks-badge').forEach((badge) => {
+    if (activeCount > 0) {
+      badge.textContent = label;
+      badge.hidden = false;
+      badge.setAttribute('aria-label', `${activeCount} active ${activeCount === 1 ? 'task' : 'tasks'}`);
+    } else {
+      badge.textContent = '';
+      badge.hidden = true;
+      badge.removeAttribute('aria-label');
+    }
+  });
+}
+
 function renderEvents() {
   const { upcoming } = getFilteredEvents();
+  updateNavTasksBadge(upcoming);
   renderUrgentTasksStrip(upcoming);
 
   const container = document.getElementById('upcomingTasks');
