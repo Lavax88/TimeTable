@@ -425,9 +425,9 @@ m3e-list-item.card.now {
   border-radius: var(--radius-xs);
   font-size: 0.72rem;
   font-weight: 600;
-  background: var(--color-accent-2-soft);
-  color: var(--color-accent-2);
-  border: 1px solid color-mix(in oklab, var(--color-accent-2) 45%, transparent);
+  background: var(--badge-soft, var(--color-accent-2-soft));
+  color: var(--badge-accent, var(--color-accent-2));
+  border: 1px solid color-mix(in oklab, var(--badge-accent, var(--color-accent-2)) 45%, transparent);
 }
 
 /* =========================================================
