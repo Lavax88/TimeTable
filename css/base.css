@@ -154,6 +154,12 @@ m3e-nav-rail {
   display: none;
 }
 
+.nav-tasks-badge {
+  --m3e-badge-medium-size: 16px;
+  --m3e-badge-medium-font-size: 0.65rem;
+  --m3e-badge-medium-line-height: 1;
+}
+
 /* Desktop Nav Rail (>= 768px) */
 @media (min-width: 768px) {
   m3e-nav-bar {
