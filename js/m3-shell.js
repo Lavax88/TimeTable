@@ -2,6 +2,7 @@ import 'https://esm.sh/@m3e/web@latest/theme';
 import 'https://esm.sh/@m3e/web@latest/app-bar';
 import 'https://esm.sh/@m3e/web@latest/nav-bar';
 import 'https://esm.sh/@m3e/web@latest/nav-rail';
+import 'https://esm.sh/@m3e/web@latest/badge';
 import 'https://esm.sh/@m3e/web@latest/card';
 import 'https://esm.sh/@m3e/web@latest/button';
 import 'https://esm.sh/@m3e/web@latest/icon-button';

@@ -84,7 +84,21 @@ function formatShortDate(dateStr) {
 
 function getSubjectEntry(subjectName) {
   if (!subjectName) return null;
-  return _SUBJECT_BY_NAME.get(subjectName) || null;
+  const raw = String(subjectName).trim();
+  if (!raw) return null;
+  if (_SUBJECT_BY_NAME.has(raw)) return _SUBJECT_BY_NAME.get(raw);
+  if (_SUBJECTS && _SUBJECTS[raw]) return { key: raw, details: _SUBJECTS[raw] };
+  const lower = raw.toLowerCase();
+  for (const [key, details] of Object.entries(_SUBJECTS || {})) {
+    if (
+      key.toLowerCase() === lower ||
+      (details && details.name && details.name.toLowerCase() === lower) ||
+      (details && details.chipLabel && details.chipLabel.toLowerCase() === lower)
+    ) {
+      return { key, details };
+    }
+  }
+  return null;
 }
 
 function toggleEventComplete(ev) {
@@ -207,6 +221,9 @@ function injectCalendarBadges() {
     if (!cards.length) return;
 
     const shortLabel = EVENT_TYPE_SHORT_LABELS[ev.type] || (ev.type || '').toUpperCase();
+    const accent = (_ACCENT && _ACCENT[subjEntry.details.accentKey])
+      || (_ACCENT && _ACCENT.ACT)
+      || null;
 
     cards.forEach((card) => {
       if (evDayName === nowDayName) {
@@ -215,6 +232,10 @@ function injectCalendarBadges() {
       }
       const badge = document.createElement('div');
       badge.className = 'event-calendar-badge';
+      if (accent) {
+        badge.style.setProperty('--badge-accent', accent[0]);
+        badge.style.setProperty('--badge-soft', accent[1]);
+      }
       badge.textContent = `${shortLabel}: ${ev.title}`;
       const subEl = card.querySelector('.subj-sub');
       if (subEl) subEl.after(badge);
@@ -295,8 +316,25 @@ function renderUrgentTasksStrip(upcoming) {
   strip.style.display = '';
 }
 
+function updateNavTasksBadge(upcoming) {
+  const activeCount = upcoming.filter(ev => !(ev.type !== 'exam' && ClientStore.isEventCompleted(ev))).length;
+  const label = activeCount > 99 ? '99+' : String(activeCount);
+  document.querySelectorAll('.nav-tasks-badge').forEach((badge) => {
+    if (activeCount > 0) {
+      badge.textContent = label;
+      badge.hidden = false;
+      badge.setAttribute('aria-label', `${activeCount} active ${activeCount === 1 ? 'task' : 'tasks'}`);
+    } else {
+      badge.textContent = '';
+      badge.hidden = true;
+      badge.removeAttribute('aria-label');
+    }
+  });
+}
+
 function renderEvents() {
   const { upcoming } = getFilteredEvents();
+  updateNavTasksBadge(upcoming);
   renderUrgentTasksStrip(upcoming);
 
   const container = document.getElementById('upcomingTasks');
