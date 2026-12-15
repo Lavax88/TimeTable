@@ -177,7 +177,6 @@ function renderStatsAndGrid() {
         <div class="att-subj-top">
           <span class="seg-accent att-subj-accent" style="background:var(--att-accent)"></span>
           <div class="att-subj-titles">
-            <span class="att-subj-code">${escapeHtml(s.chipLabel === 'Lab' ? s.key : s.chipLabel)}</span>
             <h3 class="att-subj-name">${escapeHtml(s.name)}</h3>
           </div>
           <span class="att-subj-pct num">${pctText}</span>
@@ -318,7 +317,8 @@ function renderDailyLogger() {
       </div>
       <span class="subj-name">${escapeHtml(effName)}</span>
       <div slot="supporting-text" class="att-period-supporting">
-        <div class="att-period-badges">${badges.join(' ')}${p.note ? `<span class="att-period-note">${escapeHtml(p.note)}</span>` : ''}</div>
+        ${badges.length ? `<div class="att-period-badges">${badges.join(' ')}</div>` : ''}
+        ${p.note ? `<div class="att-period-note">${escapeHtml(p.note)}</div>` : ''}
         <div class="att-period-controls">
           <m3e-button-group variant="standard" size="extra-small" class="att-status-group" aria-label="Mark attendance for ${escapeHtml(effName)}">
             ${statusButtons}
