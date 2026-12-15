@@ -390,7 +390,7 @@ m3e-dialog.color-dialog {
 
 .att-subj-top {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: 10px;
 }
 
