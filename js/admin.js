@@ -8,10 +8,14 @@ const addEventRowBtn = document.getElementById('addEventRow');
 const unlockBtn = document.getElementById('unlockBtn');
 
 const {
+  DAY_NAMES,
   formatDateKey,
   fmt,
   isEventExpired,
+  isValidDateKey,
   isValidTimeKey,
+  minutesOf,
+  toLocalDate,
   NO_SUBJECT_EVENT_TYPES,
   EVENT_TYPE_SHORT_LABELS,
 } = window.ScheduleEngine;
@@ -30,6 +34,7 @@ let _cachedEvents = [];
 let _holidays = [];
 let _settings = {};
 let _substitutions = [];
+let _subViewDate = formatDateKey(new Date());
 let _remedials = [];
 let rowIdCounter = 1;
 
@@ -204,7 +209,13 @@ function initInitialDatePickers() {
   bindDatePicker(subPicker, subInput);
   if (subPicker && !subPicker.dataset.subBound) {
     subPicker.dataset.subBound = 'true';
-    subPicker.addEventListener('change', () => populateSubPeriodSelect());
+    subPicker.addEventListener('change', () => {
+      populateSubPeriodSelect();
+      if (subInput && isValidDateKey(subInput.value)) {
+        _subViewDate = subInput.value;
+        renderSubstitutionsList();
+      }
+    });
   }
   bindDatePicker(document.getElementById('remDatePicker'), document.getElementById('remDate'));
 }
@@ -321,16 +332,46 @@ function renderSubSubjectInputs(weight = 1, hourValues = null, defaultSubject = 
   }
 }
 
+function shiftSubDateKey(dateStr, deltaDays) {
+  const d = toLocalDate(dateStr, 12, 0, 0) || new Date();
+  d.setDate(d.getDate() + deltaDays);
+  return formatDateKey(d);
+}
+
 function renderSubstitutionsList() {
   const listEl = document.getElementById('substitutionsList');
+  const dateInput = document.getElementById('subViewDateInput');
+  const metaEl = document.getElementById('subViewMeta');
   if (!listEl) return;
-  if (!_substitutions.length) {
-    listEl.innerHTML = '<p class="admin-muted-text">No substitutions recorded.</p>';
+
+  if (!isValidDateKey(_subViewDate)) {
+    _subViewDate = formatDateKey(new Date());
+  }
+  if (dateInput && dateInput.value !== _subViewDate) {
+    dateInput.value = _subViewDate;
+    notifyFieldState(dateInput);
+  }
+
+  const d = toLocalDate(_subViewDate, 12, 0, 0);
+  const dayName = d ? DAY_NAMES[d.getDay()] : '';
+  const daySubs = _substitutions
+    .filter(sub => sub.date === _subViewDate)
+    .sort((a, b) => minutesOf(a.startTime) - minutesOf(b.startTime));
+
+  if (metaEl) {
+    const countLabel = `${daySubs.length} on ${dayName || _subViewDate}`;
+    metaEl.textContent = _substitutions.length
+      ? `${countLabel} · ${_substitutions.length} total`
+      : countLabel;
+  }
+
+  if (!daySubs.length) {
+    listEl.innerHTML = `<p class="admin-muted-text">No substitutions recorded for ${escapeHtml(_subViewDate)}.</p>`;
     return;
   }
-  const sorted = [..._substitutions].sort((a, b) => `${b.date}|${b.startTime}`.localeCompare(`${a.date}|${a.startTime}`));
+
   listEl.innerHTML = '';
-  sorted.forEach((sub) => {
+  daySubs.forEach((sub) => {
     const row = document.createElement('div');
     row.className = 'admin-sub-item';
     const formatOne = key => (key === 'CANCELLED'
@@ -1066,11 +1107,44 @@ if (saveSubBtn) {
       alert('Please enter the Admin Password at the top first.');
       return;
     }
+    _subViewDate = date;
     sendToAPI({
       password: pwdInput.value,
       action: 'upsert_substitution',
       substitution,
     });
+  });
+}
+
+const subViewDateInput = document.getElementById('subViewDateInput');
+const subViewPrevBtn = document.getElementById('subViewPrevBtn');
+const subViewNextBtn = document.getElementById('subViewNextBtn');
+const subViewTodayBtn = document.getElementById('subViewTodayBtn');
+
+if (subViewDateInput) {
+  subViewDateInput.addEventListener('change', () => {
+    if (isValidDateKey(subViewDateInput.value)) {
+      _subViewDate = subViewDateInput.value;
+      renderSubstitutionsList();
+    }
+  });
+}
+if (subViewPrevBtn) {
+  subViewPrevBtn.addEventListener('click', () => {
+    _subViewDate = shiftSubDateKey(_subViewDate, -1);
+    renderSubstitutionsList();
+  });
+}
+if (subViewNextBtn) {
+  subViewNextBtn.addEventListener('click', () => {
+    _subViewDate = shiftSubDateKey(_subViewDate, 1);
+    renderSubstitutionsList();
+  });
+}
+if (subViewTodayBtn) {
+  subViewTodayBtn.addEventListener('click', () => {
+    _subViewDate = formatDateKey(new Date());
+    renderSubstitutionsList();
   });
 }
 
