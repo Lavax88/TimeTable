@@ -254,6 +254,24 @@
             <div class="admin-action-row">
               <m3e-button id="saveSubBtn" variant="filled">Save Substitution</m3e-button>
             </div>
+            <div class="admin-sub-nav-head">
+              <div class="admin-sub-date-nav">
+                <m3e-icon-button id="subViewPrevBtn" type="button" aria-label="Previous day">
+                  <span class="material-symbols-outlined" aria-hidden="true">chevron_left</span>
+                </m3e-icon-button>
+                <m3e-form-field variant="outlined" class="admin-sub-view-date-field" hide-subscript="always">
+                  <label slot="label" for="subViewDateInput">View Date</label>
+                  <input type="date" id="subViewDateInput" aria-label="View substitutions date">
+                </m3e-form-field>
+                <m3e-icon-button id="subViewNextBtn" type="button" aria-label="Next day">
+                  <span class="material-symbols-outlined" aria-hidden="true">chevron_right</span>
+                </m3e-icon-button>
+              </div>
+              <div class="admin-sub-nav-actions">
+                <span id="subViewMeta" class="admin-sub-view-meta"></span>
+                <m3e-button id="subViewTodayBtn" size="small" variant="text">Today</m3e-button>
+              </div>
+            </div>
             <div id="substitutionsList" class="admin-sub-list">
               <p class="admin-muted-text">No substitutions recorded.</p>
             </div>

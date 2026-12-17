@@ -481,3 +481,43 @@ body.dev-mobile-ui .series-row {
   grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
   gap: 10px;
 }
+
+.admin-sub-nav-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+  padding-top: 14px;
+  border-top: 1px solid var(--md-sys-color-outline-variant);
+}
+
+.admin-sub-date-nav {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.admin-sub-view-date-field {
+  min-width: 158px;
+}
+
+.admin-sub-nav-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.admin-sub-view-meta {
+  font-size: 0.85rem;
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+@media (max-width: 600px) {
+  .admin-sub-view-date-field {
+    flex: 1 1 130px;
+    min-width: 0;
+  }
+}
