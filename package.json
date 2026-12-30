@@ -4,6 +4,6 @@
     "test": "node --test"
   },
   "dependencies": {
-    "@vercel/edge-config": "^1.1.0"
+    "@vercel/edge-config": "^1.5.1"
   }
 }
