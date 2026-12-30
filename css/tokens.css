@@ -14,9 +14,9 @@
   --space-4xl: 96px;
 
   /* Typography */
-  --font-display: "Outfit", ui-sans-serif, system-ui, sans-serif;
-  --font-body: "Outfit", ui-sans-serif, system-ui, sans-serif;
-  --font-outlier: "Outfit", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Outfit", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-body: "Outfit", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-outlier: "Outfit", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 
   --text-xs: 0.75rem;
   --text-sm: 0.875rem;

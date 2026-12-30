@@ -91,6 +91,44 @@ m3e-theme {
   color: var(--md-sys-color-on-surface);
 }
 
+/* Prevent FOUC / unstyled custom elements while @m3e/web loads */
+m3e-dialog:not(:defined),
+m3e-datepicker:not(:defined),
+m3e-timepicker:not(:defined) {
+  display: none !important;
+}
+
+.m3-shell,
+.admin-shell {
+  transition: opacity var(--dur-short) var(--ease-out);
+}
+
+html:has(m3e-theme:not(:defined), m3e-app-bar:not(:defined), m3e-nav-rail:not(:defined), m3e-nav-bar:not(:defined)) .m3-shell,
+html:has(m3e-theme:not(:defined), m3e-app-bar:not(:defined)) .admin-shell {
+  opacity: 0;
+  visibility: hidden;
+  transition: none;
+}
+
+html:has(m3e-theme:not(:defined), m3e-app-bar:not(:defined), m3e-nav-rail:not(:defined), m3e-nav-bar:not(:defined)) body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 3px solid color-mix(in oklab, var(--md-sys-color-primary) 24%, transparent);
+  border-top-color: var(--md-sys-color-primary);
+  animation: m3-boot-spin 0.8s linear infinite;
+  pointer-events: none;
+  z-index: var(--z-modal);
+}
+
+@keyframes m3-boot-spin {
+  to { transform: rotate(360deg); }
+}
+
 .m3-shell {
   display: flex;
   flex-direction: column;

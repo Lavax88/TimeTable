@@ -1,4 +1,5 @@
-const CACHE_NAME = 'timetable-cache-v77';
+const CACHE_NAME = 'timetable-cache-v78';
+const RUNTIME_CDN_CACHE = 'timetable-cdn-v1';
 
 const urlsToCache = [
   './',
@@ -20,6 +21,32 @@ const urlsToCache = [
   './logo.png'
 ];
 
+function isCacheableResponse(response) {
+  return Boolean(response && response.status === 200 && (response.type === 'basic' || response.type === 'cors'));
+}
+
+function isImmutableCdnRequest(url) {
+  if (url.hostname === 'fonts.gstatic.com') return true;
+  if (url.hostname === 'esm.sh') {
+    return /^\/(?:@[^/]+\/)?[^/@]+@\d+\.\d+\.\d+(?:[-+][^/]+)?\//.test(url.pathname);
+  }
+  return false;
+}
+
+function isSwrCdnRequest(url) {
+  return url.hostname === 'fonts.googleapis.com' || url.hostname === 'esm.sh';
+}
+
+function fetchAndCache(cacheName, request) {
+  return fetch(request).then(response => {
+    if (isCacheableResponse(response)) {
+      const clone = response.clone();
+      caches.open(cacheName).then(cache => cache.put(request, clone));
+    }
+    return response;
+  });
+}
+
 self.addEventListener('install', event => {
   self.skipWaiting();
   event.waitUntil(
@@ -36,22 +63,42 @@ self.addEventListener('fetch', event => {
     return;
   }
 
-  // Network-first for local assets, @m3e/web CDN (esm.sh / jsdelivr), and Google Fonts
+  // Cache-first for immutable pinned @m3e/web modules and font binaries
+  if (isImmutableCdnRequest(url)) {
+    event.respondWith(
+      caches.open(RUNTIME_CDN_CACHE).then(cache =>
+        cache.match(event.request).then(cached => cached || fetchAndCache(RUNTIME_CDN_CACHE, event.request))
+      )
+    );
+    return;
+  }
+
+  // Stale-while-revalidate for Google Fonts CSS and semver esm.sh shims
+  if (isSwrCdnRequest(url)) {
+    event.respondWith(
+      caches.open(RUNTIME_CDN_CACHE).then(cache =>
+        cache.match(event.request).then(cached => {
+          const networkPromise = fetchAndCache(RUNTIME_CDN_CACHE, event.request);
+          if (cached) {
+            event.waitUntil(networkPromise.catch(() => {}));
+            return cached;
+          }
+          return networkPromise;
+        })
+      )
+    );
+    return;
+  }
+
+  // Network-first for local app assets so deploys take effect immediately
   event.respondWith(
-    fetch(event.request)
-      .then(response => {
-        if (response && response.status === 200 && (response.type === 'basic' || response.type === 'cors')) {
-          const clone = response.clone();
-          caches.open(CACHE_NAME).then(cache => cache.put(event.request, clone));
-        }
-        return response;
-      })
+    fetchAndCache(CACHE_NAME, event.request)
       .catch(() => caches.match(event.request, { ignoreSearch: true }))
   );
 });
 
 self.addEventListener('activate', event => {
-  const cacheWhitelist = [CACHE_NAME];
+  const cacheWhitelist = [CACHE_NAME, RUNTIME_CDN_CACHE];
   event.waitUntil(
     caches.keys().then(cacheNames => {
       return Promise.all(
